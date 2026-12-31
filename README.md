@@ -23,7 +23,9 @@ section:
 | `forgejo_exporter_api_requests_total` | Requests to the Forgejo API, with the labels `endpoint` (route template) and `code` (HTTP status or `error`) |
 | `forgejo_exporter_api_request_duration_seconds` | Histogram of the time of one request |
 
-The flags for the other collectors are there, but they have no effect yet.
+The collectors `repositories` and `actions` are also there. See
+[Repositories and Actions runs](#repositories-and-actions-runs). The flags of
+the other collectors have no effect yet.
 
 Supported Forgejo versions: 15 and 17.
 
@@ -103,6 +105,101 @@ token with `--forgejo.token-file` or with `FORGEJO_EXPORTER_TOKEN`.
 The exporter reads the token file again after a status 401. Thus you can change
 the token without a restart. A token from `FORGEJO_EXPORTER_TOKEN` needs a
 restart.
+
+## Repositories and Actions runs
+
+The exporter reads these data on a timer, not during a scrape. Thus a scrape
+stays fast. The label `repository` is the full `owner/name`.
+
+### Metrics of `repositories`
+
+| Metric | Meaning |
+| --- | --- |
+| `forgejo_repository_size_bytes` | Size on disk, without LFS |
+| `forgejo_repository_open_issues` | Open issues |
+| `forgejo_repository_open_pull_requests` | Open pull requests |
+| `forgejo_repository_stars` | Stars |
+| `forgejo_repository_forks` | Forks |
+| `forgejo_repository_watchers` | Watchers |
+| `forgejo_repository_releases` | Releases |
+| `forgejo_repository_info` | Always 1, with the labels `visibility`, `archived`, `fork`, `mirror` |
+| `forgejo_repository_mirror_last_attempt_timestamp_seconds` | Time of the last sync attempt of a pull mirror, also of a failed attempt |
+
+These gauges go away if there is no good pass for 3 intervals.
+
+### Metrics of `actions`
+
+The label `workflow` is the file name of the workflow. The label `status` is
+`success`, `failure`, `cancelled` or `skipped`.
+
+| Metric | Labels | Meaning |
+| --- | --- | --- |
+| `forgejo_actions_runs_completed_total` | `repository`, `workflow`, `status` | Completed runs since the exporter started |
+| `forgejo_actions_run_duration_seconds` | `repository`, `workflow` | Histogram of the time from start to stop |
+| `forgejo_actions_run_queue_seconds` | `repository` | Histogram of the time from creation to start |
+| `forgejo_actions_workflow_last_run_success` | `repository`, `workflow` | 1 or 0, for the default branch |
+| `forgejo_actions_workflow_last_run_timestamp_seconds` | `repository`, `workflow` | Time when that run stopped |
+| `forgejo_exporter_runs_skipped_total` | | Runs that the exporter did not count |
+
+The two `last_run` gauges show the newest run on the default branch that ended
+with `success` or `failure`. A `cancelled` or `skipped` run does not change them,
+because it does not tell if the branch is good. Runs of pull requests do not
+change them. A re-run that turns a failed run green sets the gauge to 1.
+
+The `last_run` gauges of a repository go away if the exporter cannot read the
+repository for 3 times `--repositories.interval`. The counters and histograms
+stay.
+
+### How the exporter counts runs
+
+Each `--repositories.interval`, a full pass reads all repositories that have
+Actions, are not archived and are not empty. Each `--actions.interval`, a fast
+pass reads only the active repositories: a job is in the queue, or a run is
+newer than 24 hours.
+
+For each repository, the exporter keeps the newest run ID that it saw and the
+runs that are not complete. A run counts one time, when the exporter sees it
+complete for the first time. A run counts only if it was open at the start of the
+exporter, or if Forgejo created it after the start. Keep the clocks of both hosts
+correct.
+
+After a rename, the counters continue with the new name. For Prometheus, this is
+a new series. A deleted repository loses its series. If one repository fails, the
+others continue, and `forgejo_exporter_collector_success{collector="actions"}`
+is 0.
+
+### Limits
+
+- A restart sets all counters to 0. Use `rate()` or `increase()`.
+- A re-run does not count again. The exporter also does not see a re-run of a
+  successful run.
+- `increase()` can miss the first run of a new workflow, if the run is complete
+  before the exporter sees the workflow.
+- A run that is complete and deleted between two passes does not count.
+- More than 1000 new runs in one repository between two passes are too many.
+  `forgejo_exporter_runs_skipped_total` gives the number of runs that the
+  exporter did not count.
+- At the start, the `last_run` gauges come from the newest 10 runs only.
+- A tag with the same name as the default branch looks like the default branch.
+- After a transfer to a different owner, Forgejo does not list the old runs.
+
+### Load on Forgejo
+
+With `R` repositories that have Actions, `A` active repositories, and pages of 50
+items:
+
+| When | Requests |
+| --- | --- |
+| Each `--repositories.interval` (5 minutes) | 1 for each 50 repositories, then about 1 for each of the `R` repositories |
+| Each `--actions.interval` (1 minute) | The job queue, then about 1 for each of the `A` repositories |
+
+A repository needs 1 more request for each open run, 1 for each workflow that is
+red on the default branch, and 1 for each page of new runs. The first read of a
+repository with runs needs 3 or more requests.
+
+The background requests use at most one place less than
+`--forgejo.concurrency`, so a scrape does not wait for them. With many
+repositories, set a longer interval or use `--repositories.include`.
 
 ## Requests to Forgejo
 

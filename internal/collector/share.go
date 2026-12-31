@@ -58,7 +58,7 @@ func (l *Live) run(ctx context.Context, c LiveCollector) []prometheus.Metric {
 	}()
 
 	start := time.Now()
-	err := c.Update(ctx, ch)
+	err := guard(func() error { return c.Update(ctx, ch) })
 	l.status.Observe(c.Name(), time.Since(start), err)
 	if err != nil {
 		l.logger.Warn("collector failed", "collector", c.Name(), "err", err)

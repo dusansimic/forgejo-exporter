@@ -3,6 +3,7 @@ package collector
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -144,4 +145,22 @@ func TestSharedRunDoesNotEndWithTheFirstScrape(t *testing.T) {
 			t.Errorf("%d runs, %d and %d metrics", c.runs.Load(), len(first), len(second))
 		}
 	})
+}
+
+type panickingCollector struct{ LiveCollector }
+
+func (panickingCollector) Name() string { return "broken" }
+
+func (panickingCollector) Update(context.Context, chan<- prometheus.Metric) error { panic("defect") }
+
+// A panic in a goroutine of a scrape would stop the exporter.
+func TestLivePanicIsAnError(t *testing.T) {
+	status := NewStatus()
+	live := NewLive(slog.New(slog.DiscardHandler), status, time.Second)
+	if metrics := live.run(t.Context(), panickingCollector{}); len(metrics) != 0 {
+		t.Errorf("%d metrics, want 0", len(metrics))
+	}
+	if result, ok := status.results["broken"]; !ok || result.success {
+		t.Errorf("status %+v, want a failure", result)
+	}
 }

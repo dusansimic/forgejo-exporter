@@ -98,11 +98,21 @@ func (r Repository) Visibility() string {
 	}
 }
 
+// RunRepository is the part of the repository of a run that the exporter reads.
+type RunRepository struct {
+	ID int64 `json:"id"`
+}
+
 // Run is a run of a workflow. Do not add event_payload: it is large.
 type Run struct {
-	ID         int64     `json:"id"`
-	WorkflowID string    `json:"workflow_id"`
-	Status     RunStatus `json:"status"`
+	ID int64 `json:"id"`
+	// Index is the number of the run in its repository. It has no gaps, except
+	// for deleted runs.
+	Index int64 `json:"index_in_repo"`
+	// Repository shows that a name still means the same repository.
+	Repository RunRepository `json:"repository"`
+	WorkflowID string        `json:"workflow_id"`
+	Status     RunStatus     `json:"status"`
 	// PrettyRef is the branch or tag, or "#7" for a pull request.
 	PrettyRef string `json:"prettyref"`
 	Created   Time   `json:"created"`

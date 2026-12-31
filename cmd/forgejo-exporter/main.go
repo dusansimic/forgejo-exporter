@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 
@@ -75,11 +76,24 @@ func serve(ctx context.Context, cfg *config, logger *slog.Logger) error {
 		return err
 	}
 
-	handler, err := newHandler(newRegistry(client, cfg, logger), logger)
+	status := collector.NewStatus()
+	background := backgroundCollectors(client, cfg, logger)
+	handler, err := newHandler(newRegistry(client, cfg, logger, status, background), logger)
 	if err != nil {
 		return err
 	}
 	server := &http.Server{Handler: handler, ReadHeaderTimeout: 10 * time.Second}
+
+	// The passes end before serve returns, also if the web server fails.
+	backgroundCtx, stopBackground := context.WithCancel(ctx)
+	var passes sync.WaitGroup
+	defer func() {
+		stopBackground()
+		passes.Wait()
+	}()
+	passes.Go(func() {
+		collector.RunBackground(backgroundCtx, logger, status, collector.StartDelay, background...)
+	})
 
 	serveErr := make(chan error, 1)
 	go func() { serveErr <- web.ListenAndServe(server, cfg.web, logger) }()
@@ -131,16 +145,22 @@ func userAgent() string {
 	return programName + "/" + v
 }
 
-func newRegistry(client *forgejo.Client, cfg *config, logger *slog.Logger) *prometheus.Registry {
+func newRegistry(
+	client *forgejo.Client, cfg *config, logger *slog.Logger,
+	status *collector.Status, background []collector.Background,
+) *prometheus.Registry {
 	registry := prometheus.NewRegistry()
 	registry.MustRegister(
 		collectors.NewGoCollector(),
 		collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}),
 		versioncollector.NewCollector("forgejo_exporter"),
 		client.Metrics(),
-		collector.NewLive(logger, collector.NewStatus(), collector.LiveTimeout,
+		collector.NewLive(logger, status, collector.LiveTimeout,
 			liveCollectors(client, cfg, logger)...),
 	)
+	for _, c := range background {
+		registry.MustRegister(c)
+	}
 	return registry
 }
 

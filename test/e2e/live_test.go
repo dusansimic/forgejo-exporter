@@ -20,7 +20,7 @@ const offlineTimeout = 3 * time.Minute
 // gives the query for that runner.
 func stopRunner(t *testing.T) string {
 	t.Helper()
-	const name = "e2e-runner"
+	const name = "e2e-stopped-runner"
 	online := `forgejo_actions_runner_online{runner_name="` + name + `"}`
 
 	runner, err := server.StartRunner(t.Context(), name)
