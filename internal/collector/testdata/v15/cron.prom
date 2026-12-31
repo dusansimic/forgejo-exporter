@@ -1,0 +1,64 @@
+# HELP forgejo_cron_task_last_run_timestamp_seconds Time of the last run of the cron task. Absent if it did not run since Forgejo started.
+# TYPE forgejo_cron_task_last_run_timestamp_seconds gauge
+forgejo_cron_task_last_run_timestamp_seconds{task="actions_action_user"} 1767258000
+forgejo_cron_task_last_run_timestamp_seconds{task="archive_cleanup"} 1767258000
+forgejo_cron_task_last_run_timestamp_seconds{task="cancel_abandoned_jobs"} 1767258000
+forgejo_cron_task_last_run_timestamp_seconds{task="check_repo_stats"} 1767258000
+forgejo_cron_task_last_run_timestamp_seconds{task="cleanup_packages"} 1767258000
+forgejo_cron_task_last_run_timestamp_seconds{task="deleted_branches_cleanup"} 1767258000
+forgejo_cron_task_last_run_timestamp_seconds{task="stop_endless_tasks"} 1767258000
+forgejo_cron_task_last_run_timestamp_seconds{task="stop_zombie_tasks"} 1767258000
+forgejo_cron_task_last_run_timestamp_seconds{task="transfer_lingering_logs"} 1767258000
+forgejo_cron_task_last_run_timestamp_seconds{task="update_migration_poster_id"} 1767258000
+# HELP forgejo_cron_task_next_run_timestamp_seconds Time of the next run of the cron task. Absent if the task has no schedule.
+# TYPE forgejo_cron_task_next_run_timestamp_seconds gauge
+forgejo_cron_task_next_run_timestamp_seconds{task="actions_action_user"} 1767344400
+forgejo_cron_task_next_run_timestamp_seconds{task="archive_cleanup"} 1767344400
+forgejo_cron_task_next_run_timestamp_seconds{task="cancel_abandoned_jobs"} 1767344400
+forgejo_cron_task_next_run_timestamp_seconds{task="check_repo_stats"} 1767344400
+forgejo_cron_task_next_run_timestamp_seconds{task="cleanup_actions"} 1767344400
+forgejo_cron_task_next_run_timestamp_seconds{task="cleanup_hook_task_table"} 1767344400
+forgejo_cron_task_next_run_timestamp_seconds{task="cleanup_packages"} 1767344400
+forgejo_cron_task_next_run_timestamp_seconds{task="deleted_branches_cleanup"} 1767344400
+forgejo_cron_task_next_run_timestamp_seconds{task="repo_health_check"} 1767344400
+forgejo_cron_task_next_run_timestamp_seconds{task="start_schedule_tasks"} 1767344400
+forgejo_cron_task_next_run_timestamp_seconds{task="stop_endless_tasks"} 1767344400
+forgejo_cron_task_next_run_timestamp_seconds{task="stop_zombie_tasks"} 1767344400
+forgejo_cron_task_next_run_timestamp_seconds{task="sync_external_users"} 1767344400
+forgejo_cron_task_next_run_timestamp_seconds{task="transfer_lingering_logs"} 1767344400
+forgejo_cron_task_next_run_timestamp_seconds{task="update_checker"} 1767344400
+forgejo_cron_task_next_run_timestamp_seconds{task="update_migration_poster_id"} 1767344400
+forgejo_cron_task_next_run_timestamp_seconds{task="update_mirrors"} 1767344400
+# HELP forgejo_cron_task_executions_total Runs of the cron task since Forgejo started.
+# TYPE forgejo_cron_task_executions_total counter
+forgejo_cron_task_executions_total{task="actions_action_user"} 1
+forgejo_cron_task_executions_total{task="archive_cleanup"} 1
+forgejo_cron_task_executions_total{task="cancel_abandoned_jobs"} 1
+forgejo_cron_task_executions_total{task="check_repo_stats"} 1
+forgejo_cron_task_executions_total{task="cleanup_actions"} 0
+forgejo_cron_task_executions_total{task="cleanup_hook_task_table"} 0
+forgejo_cron_task_executions_total{task="cleanup_offline_runners"} 0
+forgejo_cron_task_executions_total{task="cleanup_packages"} 1
+forgejo_cron_task_executions_total{task="delete_generated_repository_avatars"} 0
+forgejo_cron_task_executions_total{task="delete_inactive_accounts"} 0
+forgejo_cron_task_executions_total{task="delete_missing_repos"} 0
+forgejo_cron_task_executions_total{task="delete_old_actions"} 0
+forgejo_cron_task_executions_total{task="delete_old_system_notices"} 0
+forgejo_cron_task_executions_total{task="delete_repo_archives"} 0
+forgejo_cron_task_executions_total{task="deleted_branches_cleanup"} 1
+forgejo_cron_task_executions_total{task="git_gc_repos"} 0
+forgejo_cron_task_executions_total{task="rebuild_access_table"} 0
+forgejo_cron_task_executions_total{task="rebuild_issue_indexer"} 0
+forgejo_cron_task_executions_total{task="reinit_missing_repos"} 0
+forgejo_cron_task_executions_total{task="repo_health_check"} 0
+forgejo_cron_task_executions_total{task="resync_all_hooks"} 0
+forgejo_cron_task_executions_total{task="resync_all_sshkeys"} 0
+forgejo_cron_task_executions_total{task="resync_all_sshprincipals"} 0
+forgejo_cron_task_executions_total{task="start_schedule_tasks"} 0
+forgejo_cron_task_executions_total{task="stop_endless_tasks"} 1
+forgejo_cron_task_executions_total{task="stop_zombie_tasks"} 1
+forgejo_cron_task_executions_total{task="sync_external_users"} 0
+forgejo_cron_task_executions_total{task="transfer_lingering_logs"} 1
+forgejo_cron_task_executions_total{task="update_checker"} 0
+forgejo_cron_task_executions_total{task="update_migration_poster_id"} 1
+forgejo_cron_task_executions_total{task="update_mirrors"} 0

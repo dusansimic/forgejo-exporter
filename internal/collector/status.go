@@ -71,8 +71,8 @@ func (s *Status) collect(ch chan<- prometheus.Metric) {
 		ch <- prometheus.MustNewConstMetric(successDesc, prometheus.GaugeValue, boolValue(r.success), name)
 		ch <- prometheus.MustNewConstMetric(durationDesc, prometheus.GaugeValue, r.duration.Seconds(), name)
 		if !r.lastSuccess.IsZero() {
-			seconds := float64(r.lastSuccess.UnixNano()) / float64(time.Second)
-			ch <- prometheus.MustNewConstMetric(lastSuccessDesc, prometheus.GaugeValue, seconds, name)
+			ch <- prometheus.MustNewConstMetric(lastSuccessDesc, prometheus.GaugeValue,
+				unixSeconds(r.lastSuccess), name)
 		}
 	}
 }

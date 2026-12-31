@@ -8,7 +8,8 @@ Do not use it in place of the Forgejo endpoint. Scrape both.
 
 ## Status
 
-**Work in progress.** This version has only these metrics:
+**Work in progress.** This version has these metrics, and those of the next
+section:
 
 | Metric | Meaning |
 | --- | --- |
@@ -25,6 +26,38 @@ Do not use it in place of the Forgejo endpoint. Scrape both.
 The flags for the other collectors are there, but they have no effect yet.
 
 Supported Forgejo versions: 15 and 17.
+
+## Runners, job queue and cron
+
+These metrics come from Forgejo during the scrape.
+
+| Metric | Labels | Meaning |
+| --- | --- | --- |
+| `forgejo_actions_runners` | `scope`, `status` | Number of runners, also the ephemeral ones. |
+| `forgejo_actions_runner_online` | `runner_id`, `runner_name` | 1 if the runner is idle or active, 0 if it is offline. |
+| `forgejo_actions_runner_info` | `runner_id`, `runner_name`, `version`, `scope`, `labels` | Data of a runner. Always 1. |
+| `forgejo_actions_jobs` | `status`, `runs_on` | Number of waiting and running jobs. |
+| `forgejo_actions_job_oldest_wait_seconds` | `runs_on` | Wait time of the oldest waiting job. 0 if no job waits. |
+| `forgejo_cron_task_last_run_timestamp_seconds` | `task` | Last run. Absent if the task did not run since Forgejo started. |
+| `forgejo_cron_task_next_run_timestamp_seconds` | `task` | Next run. Absent if the task has no schedule. |
+| `forgejo_cron_task_executions_total` | `task` | Runs since Forgejo started. |
+
+- `scope` is `instance`, `owner` (user or organization) or `repository`.
+  `status` is `offline`, `idle` or `active`. All combinations are there, also
+  with 0.
+- A runner is offline after 1 minute with no contact. It is active if it worked
+  in the last 10 seconds.
+- Ephemeral runners are only in `forgejo_actions_runners`.
+- `labels` and `runs_on` are sorted and joined with commas.
+- Forgejo does not say when a job started to wait. The wait time starts when the
+  exporter first sees the job, so it starts at 0 after a restart of the
+  exporter.
+- A `runs_on` value stays with 0 after its jobs are gone, so that an alert ends.
+  The exporter keeps up to 100 values. A restart removes the values with no job.
+
+Scrapes that arrive together share one set of requests, and the exporter uses
+the result again for 5 seconds. The `forgejo_exporter_collector_*` metrics show
+the run that made the result.
 
 ## Quick start
 

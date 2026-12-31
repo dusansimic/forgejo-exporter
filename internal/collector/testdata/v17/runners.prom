@@ -1,0 +1,28 @@
+# HELP forgejo_actions_job_oldest_wait_seconds Time for which the oldest job waits, counted from when the exporter first saw it wait. Thus it starts at 0 again after a restart of the exporter. 0 if no job waits.
+# TYPE forgejo_actions_job_oldest_wait_seconds gauge
+forgejo_actions_job_oldest_wait_seconds{runs_on="nolabel"} 0
+# HELP forgejo_actions_jobs Number of Actions jobs that wait or run. A runs_on value stays with 0 after its jobs are gone, until the exporter starts again.
+# TYPE forgejo_actions_jobs gauge
+forgejo_actions_jobs{runs_on="nolabel",status="running"} 0
+forgejo_actions_jobs{runs_on="nolabel",status="waiting"} 1
+# HELP forgejo_actions_runner_info Data of an Actions runner. The value is always 1. Ephemeral runners are not here.
+# TYPE forgejo_actions_runner_info gauge
+forgejo_actions_runner_info{labels="docker",runner_id="1",runner_name="runner",scope="instance",version="v12.13.3"} 1
+forgejo_actions_runner_info{labels="docker:host",runner_id="2",runner_name="org-runner",scope="owner",version=""} 1
+forgejo_actions_runner_info{labels="docker:host",runner_id="3",runner_name="repo-runner",scope="repository",version=""} 1
+# HELP forgejo_actions_runner_online 1 if the runner is idle or active, 0 if it is offline. A runner is offline after 1 minute with no contact. Ephemeral runners are not here.
+# TYPE forgejo_actions_runner_online gauge
+forgejo_actions_runner_online{runner_id="1",runner_name="runner"} 1
+forgejo_actions_runner_online{runner_id="2",runner_name="org-runner"} 0
+forgejo_actions_runner_online{runner_id="3",runner_name="repo-runner"} 0
+# HELP forgejo_actions_runners Number of Actions runners, also the ephemeral ones. A runner is offline after 1 minute with no contact. It is active if it worked in the last 10 seconds, and idle if not.
+# TYPE forgejo_actions_runners gauge
+forgejo_actions_runners{scope="instance",status="active"} 0
+forgejo_actions_runners{scope="instance",status="idle"} 1
+forgejo_actions_runners{scope="instance",status="offline"} 0
+forgejo_actions_runners{scope="owner",status="active"} 0
+forgejo_actions_runners{scope="owner",status="idle"} 0
+forgejo_actions_runners{scope="owner",status="offline"} 1
+forgejo_actions_runners{scope="repository",status="active"} 0
+forgejo_actions_runners{scope="repository",status="idle"} 0
+forgejo_actions_runners{scope="repository",status="offline"} 1

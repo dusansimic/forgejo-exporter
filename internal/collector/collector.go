@@ -19,18 +19,20 @@ import (
 
 const namespace = "forgejo"
 
-// LiveTimeout is the time limit for all live collectors of one scrape. It is
-// shorter than the default scrape timeout of Prometheus (10 s), so that a slow
-// Forgejo gives forgejo_up 0 and not a failed scrape.
+// LiveTimeout is the time limit for one run of a live collector. It is shorter
+// than the default scrape timeout of Prometheus (10 s), so that a slow Forgejo
+// gives forgejo_up 0 and not a failed scrape.
 const LiveTimeout = 8 * time.Second
 
-// LiveCollector gets its data from Forgejo during the scrape.
+// LiveCollector gets its data from Forgejo during the scrape. Live never runs
+// Update of one collector two times at the same time.
 type LiveCollector interface {
 	// Name is the value of the "collector" label.
 	Name() string
 	// Describe sends the descriptions of all metrics of the collector.
 	Describe(ch chan<- *prometheus.Desc)
 	// Update sends the metrics. It can send metrics and also return an error.
+	// The metrics must not change later, because other scrapes use them again.
 	Update(ctx context.Context, ch chan<- prometheus.Metric) error
 }
 
@@ -40,41 +42,40 @@ type Live struct {
 	logger     *slog.Logger
 	status     *Status
 	timeout    time.Duration
-	collectors []LiveCollector
+	collectors []*sharedResult
 }
 
 // NewLive makes the prometheus.Collector for the live collectors.
 func NewLive(logger *slog.Logger, status *Status, timeout time.Duration, collectors ...LiveCollector) *Live {
-	return &Live{logger: logger, status: status, timeout: timeout, collectors: collectors}
+	l := &Live{logger: logger, status: status, timeout: timeout}
+	for _, c := range collectors {
+		l.collectors = append(l.collectors, &sharedResult{collector: c})
+	}
+	return l
 }
 
 // Describe implements prometheus.Collector.
 func (l *Live) Describe(ch chan<- *prometheus.Desc) {
-	for _, c := range l.collectors {
-		c.Describe(ch)
+	for _, s := range l.collectors {
+		s.collector.Describe(ch)
 	}
 	l.status.describe(ch)
 }
 
 // Collect implements prometheus.Collector.
 func (l *Live) Collect(ch chan<- prometheus.Metric) {
-	ctx, cancel := context.WithTimeout(context.Background(), l.timeout)
-	defer cancel()
 	// A retry would use the time of the scrape. Prometheus asks again soon.
-	ctx = forgejo.WithoutRetry(ctx)
+	ctx := forgejo.WithoutRetry(context.Background())
 
 	var wg sync.WaitGroup
-	for _, c := range l.collectors {
+	for _, s := range l.collectors {
 		wg.Go(func() {
-			start := time.Now()
-			err := c.Update(ctx, ch)
-			l.status.Observe(c.Name(), time.Since(start), err)
-			if err != nil {
-				l.logger.Warn("collector failed", "collector", c.Name(), "err", err)
+			for _, m := range l.result(ctx, s) {
+				ch <- m
 			}
 		})
 	}
 	wg.Wait()
-	// The status goes out last, so that it shows the result of this scrape.
+	// The status goes out last, so that it shows the runs of this scrape.
 	l.status.collect(ch)
 }

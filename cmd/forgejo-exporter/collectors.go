@@ -19,8 +19,14 @@ type optionalCollector struct {
 }
 
 var optionalCollectors = []optionalCollector{
-	{name: "runners", onByDefault: true, data: "Actions runners and the job queue"},
-	{name: "cron", onByDefault: true, data: "cron tasks"},
+	{
+		name: "runners", onByDefault: true, data: "Actions runners and the job queue",
+		live: func(c *forgejo.Client, _ *config) collector.LiveCollector { return collector.NewRunners(c) },
+	},
+	{
+		name: "cron", onByDefault: true, data: "cron tasks",
+		live: func(c *forgejo.Client, _ *config) collector.LiveCollector { return collector.NewCron(c) },
+	},
 	{name: "repositories", onByDefault: true, data: "data for each repository"},
 	{name: "actions", onByDefault: true, data: "Actions runs"},
 	{name: "storage", data: "storage use for each owner"},

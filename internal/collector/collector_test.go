@@ -128,7 +128,8 @@ forgejo_exporter_collector_success{collector="instance"} 0
 func TestLint(t *testing.T) {
 	t.Parallel()
 
-	live := newLive(&fakeClient{version: forgejo.Version{Raw: "17.0.5"}, healthy: true})
+	client := recordedClient(t, "v17", "jobs")
+	live := liveOf(NewInstance(client), NewRunners(client), NewCron(client))
 	problems, err := testutil.CollectAndLint(live)
 	if err != nil {
 		t.Fatal(err)
@@ -226,6 +227,7 @@ func TestLastSuccess(t *testing.T) {
 			t.Fatalf("%d series of %s before the first success", n, name)
 		}
 
+		time.Sleep(LiveCacheTTL)
 		client.versionErr, client.healthy = nil, true
 		want := time.Now()
 		assertLastSuccess(t, live, name, want)
