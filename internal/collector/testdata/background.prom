@@ -1,0 +1,164 @@
+# HELP forgejo_actions_run_duration_seconds Time from start to stop of a completed run.
+# TYPE forgejo_actions_run_duration_seconds histogram
+forgejo_actions_run_duration_seconds_bucket{repository="root1/demo",workflow="bad.yml",le="10"} 0
+forgejo_actions_run_duration_seconds_bucket{repository="root1/demo",workflow="bad.yml",le="30"} 1
+forgejo_actions_run_duration_seconds_bucket{repository="root1/demo",workflow="bad.yml",le="60"} 1
+forgejo_actions_run_duration_seconds_bucket{repository="root1/demo",workflow="bad.yml",le="120"} 1
+forgejo_actions_run_duration_seconds_bucket{repository="root1/demo",workflow="bad.yml",le="300"} 1
+forgejo_actions_run_duration_seconds_bucket{repository="root1/demo",workflow="bad.yml",le="600"} 1
+forgejo_actions_run_duration_seconds_bucket{repository="root1/demo",workflow="bad.yml",le="1800"} 1
+forgejo_actions_run_duration_seconds_bucket{repository="root1/demo",workflow="bad.yml",le="3600"} 1
+forgejo_actions_run_duration_seconds_bucket{repository="root1/demo",workflow="bad.yml",le="+Inf"} 1
+forgejo_actions_run_duration_seconds_sum{repository="root1/demo",workflow="bad.yml"} 15
+forgejo_actions_run_duration_seconds_count{repository="root1/demo",workflow="bad.yml"} 1
+forgejo_actions_run_duration_seconds_bucket{repository="root1/demo",workflow="good.yml",le="10"} 0
+forgejo_actions_run_duration_seconds_bucket{repository="root1/demo",workflow="good.yml",le="30"} 1
+forgejo_actions_run_duration_seconds_bucket{repository="root1/demo",workflow="good.yml",le="60"} 1
+forgejo_actions_run_duration_seconds_bucket{repository="root1/demo",workflow="good.yml",le="120"} 1
+forgejo_actions_run_duration_seconds_bucket{repository="root1/demo",workflow="good.yml",le="300"} 1
+forgejo_actions_run_duration_seconds_bucket{repository="root1/demo",workflow="good.yml",le="600"} 1
+forgejo_actions_run_duration_seconds_bucket{repository="root1/demo",workflow="good.yml",le="1800"} 1
+forgejo_actions_run_duration_seconds_bucket{repository="root1/demo",workflow="good.yml",le="3600"} 1
+forgejo_actions_run_duration_seconds_bucket{repository="root1/demo",workflow="good.yml",le="+Inf"} 1
+forgejo_actions_run_duration_seconds_sum{repository="root1/demo",workflow="good.yml"} 15
+forgejo_actions_run_duration_seconds_count{repository="root1/demo",workflow="good.yml"} 1
+forgejo_actions_run_duration_seconds_bucket{repository="root1/demo",workflow="wait.yml",le="10"} 0
+forgejo_actions_run_duration_seconds_bucket{repository="root1/demo",workflow="wait.yml",le="30"} 0
+forgejo_actions_run_duration_seconds_bucket{repository="root1/demo",workflow="wait.yml",le="60"} 0
+forgejo_actions_run_duration_seconds_bucket{repository="root1/demo",workflow="wait.yml",le="120"} 0
+forgejo_actions_run_duration_seconds_bucket{repository="root1/demo",workflow="wait.yml",le="300"} 0
+forgejo_actions_run_duration_seconds_bucket{repository="root1/demo",workflow="wait.yml",le="600"} 0
+forgejo_actions_run_duration_seconds_bucket{repository="root1/demo",workflow="wait.yml",le="1800"} 0
+forgejo_actions_run_duration_seconds_bucket{repository="root1/demo",workflow="wait.yml",le="3600"} 0
+forgejo_actions_run_duration_seconds_bucket{repository="root1/demo",workflow="wait.yml",le="+Inf"} 0
+forgejo_actions_run_duration_seconds_sum{repository="root1/demo",workflow="wait.yml"} 0
+forgejo_actions_run_duration_seconds_count{repository="root1/demo",workflow="wait.yml"} 0
+# HELP forgejo_actions_run_queue_seconds Time from creation to start of a completed run.
+# TYPE forgejo_actions_run_queue_seconds histogram
+forgejo_actions_run_queue_seconds_bucket{repository="root1/demo",le="1"} 0
+forgejo_actions_run_queue_seconds_bucket{repository="root1/demo",le="5"} 2
+forgejo_actions_run_queue_seconds_bucket{repository="root1/demo",le="15"} 2
+forgejo_actions_run_queue_seconds_bucket{repository="root1/demo",le="30"} 2
+forgejo_actions_run_queue_seconds_bucket{repository="root1/demo",le="60"} 2
+forgejo_actions_run_queue_seconds_bucket{repository="root1/demo",le="300"} 2
+forgejo_actions_run_queue_seconds_bucket{repository="root1/demo",le="900"} 2
+forgejo_actions_run_queue_seconds_bucket{repository="root1/demo",le="3600"} 2
+forgejo_actions_run_queue_seconds_bucket{repository="root1/demo",le="+Inf"} 2
+forgejo_actions_run_queue_seconds_sum{repository="root1/demo"} 10
+forgejo_actions_run_queue_seconds_count{repository="root1/demo"} 2
+# HELP forgejo_actions_runs_completed_total Completed Actions runs since the exporter started. A re-run does not count again.
+# TYPE forgejo_actions_runs_completed_total counter
+forgejo_actions_runs_completed_total{repository="root1/demo",status="cancelled",workflow="bad.yml"} 0
+forgejo_actions_runs_completed_total{repository="root1/demo",status="cancelled",workflow="good.yml"} 0
+forgejo_actions_runs_completed_total{repository="root1/demo",status="cancelled",workflow="wait.yml"} 0
+forgejo_actions_runs_completed_total{repository="root1/demo",status="failure",workflow="bad.yml"} 1
+forgejo_actions_runs_completed_total{repository="root1/demo",status="failure",workflow="good.yml"} 0
+forgejo_actions_runs_completed_total{repository="root1/demo",status="failure",workflow="wait.yml"} 0
+forgejo_actions_runs_completed_total{repository="root1/demo",status="skipped",workflow="bad.yml"} 0
+forgejo_actions_runs_completed_total{repository="root1/demo",status="skipped",workflow="good.yml"} 0
+forgejo_actions_runs_completed_total{repository="root1/demo",status="skipped",workflow="wait.yml"} 0
+forgejo_actions_runs_completed_total{repository="root1/demo",status="success",workflow="bad.yml"} 0
+forgejo_actions_runs_completed_total{repository="root1/demo",status="success",workflow="good.yml"} 1
+forgejo_actions_runs_completed_total{repository="root1/demo",status="success",workflow="wait.yml"} 0
+# HELP forgejo_actions_workflow_last_run_success 1 if the newest run on the default branch that ended with success or failure was a success, 0 if it failed.
+# TYPE forgejo_actions_workflow_last_run_success gauge
+forgejo_actions_workflow_last_run_success{repository="root1/demo",workflow="bad.yml"} 0
+forgejo_actions_workflow_last_run_success{repository="root1/demo",workflow="good.yml"} 1
+# HELP forgejo_actions_workflow_last_run_timestamp_seconds Time when the run of forgejo_actions_workflow_last_run_success stopped.
+# TYPE forgejo_actions_workflow_last_run_timestamp_seconds gauge
+forgejo_actions_workflow_last_run_timestamp_seconds{repository="root1/demo",workflow="bad.yml"} 1.76726162e+09
+forgejo_actions_workflow_last_run_timestamp_seconds{repository="root1/demo",workflow="good.yml"} 1.76726162e+09
+# HELP forgejo_exporter_runs_skipped_total Runs that the exporter did not count, because there were too many new runs in one pass.
+# TYPE forgejo_exporter_runs_skipped_total counter
+forgejo_exporter_runs_skipped_total 0
+# HELP forgejo_repository_forks Number of forks.
+# TYPE forgejo_repository_forks gauge
+forgejo_repository_forks{repository="acme/fork"} 0
+forgejo_repository_forks{repository="acme/tools"} 0
+forgejo_repository_forks{repository="limited-org/shared"} 0
+forgejo_repository_forks{repository="root1/archived"} 0
+forgejo_repository_forks{repository="root1/demo"} 0
+forgejo_repository_forks{repository="root1/empty"} 0
+forgejo_repository_forks{repository="root1/public"} 1
+forgejo_repository_forks{repository="root1/pull-mirror"} 0
+forgejo_repository_forks{repository="secret-org/app"} 0
+# HELP forgejo_repository_info Properties of a repository. The value is always 1.
+# TYPE forgejo_repository_info gauge
+forgejo_repository_info{archived="false",fork="false",mirror="false",repository="acme/tools",visibility="public"} 1
+forgejo_repository_info{archived="false",fork="false",mirror="false",repository="limited-org/shared",visibility="public"} 1
+forgejo_repository_info{archived="false",fork="false",mirror="false",repository="root1/demo",visibility="private"} 1
+forgejo_repository_info{archived="false",fork="false",mirror="false",repository="root1/empty",visibility="public"} 1
+forgejo_repository_info{archived="false",fork="false",mirror="false",repository="root1/public",visibility="public"} 1
+forgejo_repository_info{archived="false",fork="false",mirror="false",repository="secret-org/app",visibility="internal"} 1
+forgejo_repository_info{archived="false",fork="false",mirror="true",repository="root1/pull-mirror",visibility="public"} 1
+forgejo_repository_info{archived="false",fork="true",mirror="false",repository="acme/fork",visibility="public"} 1
+forgejo_repository_info{archived="true",fork="false",mirror="false",repository="root1/archived",visibility="public"} 1
+# HELP forgejo_repository_mirror_last_attempt_timestamp_seconds Time of the last sync attempt of a pull mirror. It also changes when the sync fails.
+# TYPE forgejo_repository_mirror_last_attempt_timestamp_seconds gauge
+forgejo_repository_mirror_last_attempt_timestamp_seconds{repository="root1/pull-mirror"} 1.7672616e+09
+# HELP forgejo_repository_open_issues Number of open issues.
+# TYPE forgejo_repository_open_issues gauge
+forgejo_repository_open_issues{repository="acme/fork"} 0
+forgejo_repository_open_issues{repository="acme/tools"} 0
+forgejo_repository_open_issues{repository="limited-org/shared"} 0
+forgejo_repository_open_issues{repository="root1/archived"} 0
+forgejo_repository_open_issues{repository="root1/demo"} 0
+forgejo_repository_open_issues{repository="root1/empty"} 0
+forgejo_repository_open_issues{repository="root1/public"} 1
+forgejo_repository_open_issues{repository="root1/pull-mirror"} 0
+forgejo_repository_open_issues{repository="secret-org/app"} 0
+# HELP forgejo_repository_open_pull_requests Number of open pull requests.
+# TYPE forgejo_repository_open_pull_requests gauge
+forgejo_repository_open_pull_requests{repository="acme/fork"} 0
+forgejo_repository_open_pull_requests{repository="acme/tools"} 0
+forgejo_repository_open_pull_requests{repository="limited-org/shared"} 0
+forgejo_repository_open_pull_requests{repository="root1/archived"} 0
+forgejo_repository_open_pull_requests{repository="root1/demo"} 0
+forgejo_repository_open_pull_requests{repository="root1/empty"} 0
+forgejo_repository_open_pull_requests{repository="root1/public"} 1
+forgejo_repository_open_pull_requests{repository="root1/pull-mirror"} 0
+forgejo_repository_open_pull_requests{repository="secret-org/app"} 0
+# HELP forgejo_repository_releases Number of releases.
+# TYPE forgejo_repository_releases gauge
+forgejo_repository_releases{repository="acme/fork"} 0
+forgejo_repository_releases{repository="acme/tools"} 0
+forgejo_repository_releases{repository="limited-org/shared"} 0
+forgejo_repository_releases{repository="root1/archived"} 0
+forgejo_repository_releases{repository="root1/demo"} 0
+forgejo_repository_releases{repository="root1/empty"} 0
+forgejo_repository_releases{repository="root1/public"} 1
+forgejo_repository_releases{repository="root1/pull-mirror"} 0
+forgejo_repository_releases{repository="secret-org/app"} 0
+# HELP forgejo_repository_size_bytes Size of the repository on disk, without LFS. Forgejo rounds it down to 1024 bytes.
+# TYPE forgejo_repository_size_bytes gauge
+forgejo_repository_size_bytes{repository="acme/fork"} 24576
+forgejo_repository_size_bytes{repository="acme/tools"} 24576
+forgejo_repository_size_bytes{repository="limited-org/shared"} 24576
+forgejo_repository_size_bytes{repository="root1/archived"} 24576
+forgejo_repository_size_bytes{repository="root1/demo"} 24576
+forgejo_repository_size_bytes{repository="root1/empty"} 24576
+forgejo_repository_size_bytes{repository="root1/public"} 24576
+forgejo_repository_size_bytes{repository="root1/pull-mirror"} 24576
+forgejo_repository_size_bytes{repository="secret-org/app"} 24576
+# HELP forgejo_repository_stars Number of stars.
+# TYPE forgejo_repository_stars gauge
+forgejo_repository_stars{repository="acme/fork"} 0
+forgejo_repository_stars{repository="acme/tools"} 0
+forgejo_repository_stars{repository="limited-org/shared"} 0
+forgejo_repository_stars{repository="root1/archived"} 0
+forgejo_repository_stars{repository="root1/demo"} 0
+forgejo_repository_stars{repository="root1/empty"} 0
+forgejo_repository_stars{repository="root1/public"} 1
+forgejo_repository_stars{repository="root1/pull-mirror"} 0
+forgejo_repository_stars{repository="secret-org/app"} 0
+# HELP forgejo_repository_watchers Number of watchers.
+# TYPE forgejo_repository_watchers gauge
+forgejo_repository_watchers{repository="acme/fork"} 1
+forgejo_repository_watchers{repository="acme/tools"} 1
+forgejo_repository_watchers{repository="limited-org/shared"} 1
+forgejo_repository_watchers{repository="root1/archived"} 1
+forgejo_repository_watchers{repository="root1/demo"} 1
+forgejo_repository_watchers{repository="root1/empty"} 1
+forgejo_repository_watchers{repository="root1/public"} 1
+forgejo_repository_watchers{repository="root1/pull-mirror"} 1
+forgejo_repository_watchers{repository="secret-org/app"} 1

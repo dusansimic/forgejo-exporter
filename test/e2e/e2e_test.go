@@ -225,6 +225,8 @@ func TestExporter(t *testing.T) {
 		}
 	})
 
+	t.Run("completed runs are counted", runsAreCounted)
+
 	t.Run("Forgejo stops and starts again", func(t *testing.T) {
 		if err := server.Stop(t.Context()); err != nil {
 			t.Fatal(err)
@@ -233,6 +235,7 @@ func TestExporter(t *testing.T) {
 		await(t, "forgejo_healthy", "0")
 		await(t, upQuery, "1")
 		await(t, "count(forgejo_version_info) or vector(0)", "0")
+		countersStay(t)
 
 		if err := server.Start(t.Context()); err != nil {
 			t.Fatal(err)
@@ -240,6 +243,8 @@ func TestExporter(t *testing.T) {
 		await(t, "forgejo_up", "1")
 		await(t, "forgejo_healthy", "1")
 	})
+
+	t.Run("runs are counted after the restart", runsAreCountedAfterRestart)
 
 	t.Run("the stopped runner is offline", func(t *testing.T) {
 		awaitFor(t, offlineTimeout, stoppedRunner, func(value float64) bool { return value == 0 })

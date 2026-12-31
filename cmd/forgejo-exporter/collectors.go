@@ -13,9 +13,11 @@ type optionalCollector struct {
 	onByDefault bool
 	// data completes the help text "Collect ...".
 	data string
-	// live makes the collector. It is nil if this version does not have the
+	// live makes a collector that runs during the scrape, and background one
+	// that runs on a timer. Both are nil if this version does not have the
 	// collector yet.
-	live func(*forgejo.Client, *config) collector.LiveCollector
+	live       func(*forgejo.Client, *config) collector.LiveCollector
+	background func(*collector.Shared, *config, *slog.Logger) collector.Background
 }
 
 var optionalCollectors = []optionalCollector{
@@ -27,8 +29,8 @@ var optionalCollectors = []optionalCollector{
 		name: "cron", onByDefault: true, data: "cron tasks",
 		live: func(c *forgejo.Client, _ *config) collector.LiveCollector { return collector.NewCron(c) },
 	},
-	{name: "repositories", onByDefault: true, data: "data for each repository"},
-	{name: "actions", onByDefault: true, data: "Actions runs"},
+	{name: "repositories", onByDefault: true, data: "data for each repository", background: newRepositories},
+	{name: "actions", onByDefault: true, data: "Actions runs", background: newActions},
 	{name: "storage", data: "storage use for each owner"},
 	{name: "push_mirrors", data: "push mirror state"},
 	{name: "users", data: "user account numbers"},
@@ -40,7 +42,7 @@ func liveCollectors(client *forgejo.Client, cfg *config, logger *slog.Logger) []
 	live := []collector.LiveCollector{collector.NewInstance(client)}
 	for _, c := range optionalCollectors {
 		switch {
-		case !*cfg.collectors[c.name]:
+		case !*cfg.collectors[c.name], c.background != nil:
 		case c.live == nil:
 			logger.Info("this version does not have the collector yet", "collector", c.name)
 		default:
@@ -48,4 +50,25 @@ func liveCollectors(client *forgejo.Client, cfg *config, logger *slog.Logger) []
 		}
 	}
 	return live
+}
+
+func newRepositories(shared *collector.Shared, cfg *config, _ *slog.Logger) collector.Background {
+	return collector.NewRepositories(shared, cfg.repositoriesInterval)
+}
+
+func newActions(shared *collector.Shared, cfg *config, logger *slog.Logger) collector.Background {
+	return collector.NewActions(shared, cfg.actionsInterval, cfg.repositoriesInterval, logger)
+}
+
+// backgroundCollectors gives the background collectors that are on.
+func backgroundCollectors(client *forgejo.Client, cfg *config, logger *slog.Logger) []collector.Background {
+	shared := collector.NewShared(client, cfg.concurrency, cfg.repositoriesInterval,
+		collector.RepositoryFilter{Include: cfg.include, Exclude: cfg.exclude})
+	var background []collector.Background
+	for _, c := range optionalCollectors {
+		if *cfg.collectors[c.name] && c.background != nil {
+			background = append(background, c.background(shared, cfg, logger))
+		}
+	}
+	return background
 }
