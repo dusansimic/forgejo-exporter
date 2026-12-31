@@ -36,3 +36,7 @@ go.work.sum
 # Build output and development data
 bin/
 .data/
+
+# Release output and the token of deploy/compose.yaml
+dist/
+deploy/token

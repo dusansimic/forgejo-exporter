@@ -51,12 +51,16 @@ func parseConfig(args []string, output io.Writer) (*config, error) {
 	cfg := &config{collectors: map[string]*bool{}, log: promslog.Config{Writer: output}}
 
 	app := kingpin.New(programName, "Prometheus exporter for Forgejo. "+
-		"Each flag has an environment variable. The token comes from --forgejo.token-file or from "+tokenEnv+".").
+		"Each flag of the configuration has an environment variable. The token comes from --forgejo.token-file or from "+tokenEnv+".").
 		DefaultEnvars()
 	app.UsageWriter(output)
 	app.ErrorWriter(output)
 	app.Version(version.Print(programName))
 	app.HelpFlag.Short('h')
+	// A deployment can use FORGEJO_EXPORTER_VERSION for its own purpose. With a
+	// variable for this flag, a value such as "1.2.3" stops the program.
+	app.HelpFlag.NoEnvar()
+	app.VersionFlag.NoEnvar()
 
 	app.Flag("forgejo.url", "Base URL of Forgejo. It can contain a sub-path.").
 		Required().StringVar(&cfg.forgejoURL)

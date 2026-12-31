@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"os"
@@ -19,6 +20,7 @@ import (
 
 	"github.com/moby/moby/api/types/container"
 	"github.com/testcontainers/testcontainers-go"
+	tcexec "github.com/testcontainers/testcontainers-go/exec"
 	"github.com/testcontainers/testcontainers-go/wait"
 
 	"github.com/dusansimic/forgejo-exporter/test/forgejotest"
@@ -42,6 +44,7 @@ scrape_configs:
 var (
 	server        *forgejotest.Forgejo
 	exporter      *testcontainers.DockerContainer
+	prometheus    *testcontainers.DockerContainer
 	exporterImage string
 	prometheusURL string
 )
@@ -87,7 +90,7 @@ func setup(ctx context.Context, env *forgejotest.Env) error {
 		return err
 	}
 
-	prometheus, err := env.Run(ctx, "prometheus", prometheusImage,
+	prometheus, err = env.Run(ctx, "prometheus", prometheusImage,
 		testcontainers.WithFiles(testcontainers.ContainerFile{
 			Reader:            strings.NewReader(prometheusConfig),
 			ContainerFilePath: "/etc/prometheus/prometheus.yml",
@@ -192,6 +195,26 @@ func await(t *testing.T, expr, want string) map[string]string {
 	return labels
 }
 
+// testMetricsLint gives the real output of /metrics to promtool. The image of
+// Prometheus has promtool, so no job needs to install it.
+func testMetricsLint(t *testing.T) {
+	// promtool accepts empty input, so the script first looks for a metric.
+	script := "wget -qO /tmp/metrics http://exporter:10070/metrics && " +
+		"grep -q '^forgejo_actions_runs_completed_total{' /tmp/metrics && " +
+		"promtool check metrics < /tmp/metrics"
+	code, reader, err := prometheus.Exec(t.Context(), []string{"sh", "-c", script}, tcexec.Multiplexed())
+	if err != nil {
+		t.Fatal(err)
+	}
+	output, err := io.ReadAll(reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if code != 0 {
+		t.Errorf("promtool check metrics: exit code %d:\n%s", code, output)
+	}
+}
+
 // The subtests are steps that run in order.
 func TestExporter(t *testing.T) {
 	upQuery := `up{job="` + job + `"}`
@@ -233,6 +256,9 @@ func TestExporter(t *testing.T) {
 	t.Run("completed runs are counted", runsAreCounted)
 
 	t.Run("the collectors that are off by default give data", testOptionalCollectors)
+
+	// Here all collectors have data, so the output has all metrics.
+	t.Run("promtool accepts the metrics", testMetricsLint)
 
 	t.Run("Forgejo stops and starts again", func(t *testing.T) {
 		if err := server.Stop(t.Context()); err != nil {

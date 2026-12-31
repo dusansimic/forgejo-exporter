@@ -1,0 +1,63 @@
+# The release workflow runs "goreleaser release". The image is not made here: it
+# comes from deploy/Containerfile.
+version: 2
+project_name: forgejo-exporter
+
+git:
+  prerelease_suffix: "-"
+  ignore_tags:
+    # scripts/release-tags.sh gives the value.
+    - '{{ envOrDefault "RELEASE_IGNORE_TAGS" "" }}'
+
+builds:
+  - main: ./cmd/forgejo-exporter
+    env:
+      - CGO_ENABLED=0
+    goos: [linux]
+    goarch: [amd64, arm64]
+    flags:
+      - -trimpath
+    # The same values as in deploy/Containerfile.
+    ldflags:
+      - -s -w
+      - -X github.com/prometheus/common/version.Version={{ .Version }}
+      - -X github.com/prometheus/common/version.Revision={{ .FullCommit }}
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+archives:
+  - formats: [tar.gz]
+    files:
+      - LICENSE
+      - README.md
+      - deploy/alerts.yml
+      - deploy/grafana/dashboard.json
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  use: git
+  sort: asc
+  abbrev: 7
+  filters:
+    exclude:
+      - '^(chore|ci|docs|style|test)(\([^)]*\))?:'
+  groups:
+    - title: Breaking changes
+      regexp: '^.*?[a-z]+(\([^)]*\))?!:.+$'
+      order: 0
+    - title: Features
+      regexp: '^.*?feat(\([^)]*\))?:.+$'
+      order: 1
+    - title: Bug fixes
+      regexp: '^.*?fix(\([^)]*\))?:.+$'
+      order: 2
+    - title: Other changes
+      order: 3
+
+release:
+  prerelease: auto
+  # A release of an old branch must not become the latest one.
+  make_latest: '{{ envOrDefault "RELEASE_LATEST" "true" }}'
+  # A second run of the workflow can replace the files.
+  replace_existing_artifacts: true

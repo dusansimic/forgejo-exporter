@@ -100,6 +100,9 @@ func TestEnvironmentVariables(t *testing.T) {
 		"FORGEJO_EXPORTER_REPOSITORIES_EXCLUDE":  "a|b",
 		"FORGEJO_EXPORTER_WEB_LISTEN_ADDRESS":    ":1234",
 		"FORGEJO_EXPORTER_LOG_LEVEL":             "debug",
+		// These two are not variables of the program.
+		"FORGEJO_EXPORTER_VERSION": "1.2.3",
+		"FORGEJO_EXPORTER_HELP":    "x",
 	} {
 		t.Setenv(name, value)
 	}

@@ -1,0 +1,143 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+# One release at a time, because each release reads and moves the same image tags.
+concurrency:
+  group: publish
+  cancel-in-progress: false
+env:
+  MISE_VERSION: 2026.12.12
+  MISE_TASK_RUN_AUTO_INSTALL: "false"
+  IMAGE: ghcr.io/dusansimic/forgejo-exporter
+jobs:
+  # A bad tag name stops the release before the long jobs.
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.tags.outputs.version }}
+      minor: ${{ steps.tags.outputs.minor }}
+      latest: ${{ steps.tags.outputs.latest }}
+      ignore_tags: ${{ steps.tags.outputs.ignore_tags }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - id: tags
+        # "bash" turns on pipefail. Without it, tee would hide a bad tag name.
+        shell: bash
+        run: sh scripts/release-tags.sh "$GITHUB_REF_NAME" | tee -a "$GITHUB_OUTPUT"
+
+  ci:
+    needs: plan
+    uses: ./.github/workflows/ci.yml
+
+  # Pushes only the tag of this version. The other tags move after the smoke test.
+  image:
+    needs: [plan, ci]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: deploy/Containerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ env.IMAGE }}:${{ github.ref_name }}
+          build-args: |
+            VERSION=${{ needs.plan.outputs.version }}
+            REVISION=${{ github.sha }}
+          # The label "source" connects the package to the repository.
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ needs.plan.outputs.version }}
+            org.opencontainers.image.licenses=Apache-2.0
+          provenance: mode=max
+          sbom: true
+
+  smoke:
+    needs: [plan, image]
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    name: smoke (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - run: sh scripts/smoke.sh "$IMAGE@$DIGEST" "$VERSION"
+        env:
+          DIGEST: ${{ needs.image.outputs.digest }}
+          VERSION: ${{ needs.plan.outputs.version }}
+
+  publish:
+    needs: [plan, image, smoke]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      packages: write
+      # For the build provenance of the binaries.
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        # goreleaser makes the changelog from the history and the tags.
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        with: { version: "${{ env.MISE_VERSION }}", install_args: go goreleaser }
+      - run: mise run release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Two tags can be on one commit, for example a release and its last
+          # release candidate.
+          GORELEASER_CURRENT_TAG: ${{ github.ref_name }}
+          RELEASE_IGNORE_TAGS: ${{ needs.plan.outputs.ignore_tags }}
+          RELEASE_LATEST: ${{ needs.plan.outputs.latest }}
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-checksums: dist/checksums.txt
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Move the image tags
+        if: needs.plan.outputs.minor != '' || needs.plan.outputs.latest == 'true'
+        run: |
+          tags=()
+          if [ -n "$MINOR" ]; then tags+=(--tag "$IMAGE:$MINOR"); fi
+          if [ "$LATEST" = true ]; then tags+=(--tag "$IMAGE:latest"); fi
+          docker buildx imagetools create "${tags[@]}" "$IMAGE@$DIGEST"
+        env:
+          DIGEST: ${{ needs.image.outputs.digest }}
+          MINOR: ${{ needs.plan.outputs.minor }}
+          LATEST: ${{ needs.plan.outputs.latest }}
