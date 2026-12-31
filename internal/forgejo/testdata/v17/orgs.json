@@ -1,0 +1,44 @@
+[
+  {
+    "avatar_url": "http://forgejo:3000/avatars/53bce4f1dfa0fe8e7ca126f91b35d3a6",
+    "created": "2026-01-01T10:00:00Z",
+    "description": "",
+    "email": "",
+    "full_name": "",
+    "id": 4,
+    "location": "",
+    "name": "acme",
+    "repo_admin_change_team_access": false,
+    "username": "acme",
+    "visibility": "public",
+    "website": ""
+  },
+  {
+    "avatar_url": "http://forgejo:3000/avatars/a0c7fd023c5bacf046d3168778254ef4",
+    "created": "2026-01-01T10:00:00Z",
+    "description": "",
+    "email": "",
+    "full_name": "",
+    "id": 5,
+    "location": "",
+    "name": "limited-org",
+    "repo_admin_change_team_access": false,
+    "username": "limited-org",
+    "visibility": "limited",
+    "website": ""
+  },
+  {
+    "avatar_url": "http://forgejo:3000/avatars/b66312c2cd0531a7b82c16296f5400c5",
+    "created": "2026-01-01T10:00:00Z",
+    "description": "",
+    "email": "",
+    "full_name": "",
+    "id": 6,
+    "location": "",
+    "name": "secret-org",
+    "repo_admin_change_team_access": false,
+    "username": "secret-org",
+    "visibility": "private",
+    "website": ""
+  }
+]

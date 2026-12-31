@@ -32,13 +32,34 @@ type Runner struct {
 	container *testcontainers.DockerContainer
 }
 
+// RegisterRunner registers a runner and does not start it, so it is offline.
+// The scope is empty for the full instance, or "owner" or "owner/repo".
+func (f *Forgejo) RegisterRunner(ctx context.Context, name, scope string) error {
+	_, err := f.registerRunner(ctx, name, scope)
+	return err
+}
+
+func (f *Forgejo) registerRunner(ctx context.Context, name, scope string) (secret string, err error) {
+	secret = randomHex(20)
+	f.env.AddSecret(secret)
+	args := []string{
+		"forgejo-cli", "actions", "register",
+		"--secret", secret, "--name", name, "--labels", RunnerLabel + ":host",
+	}
+	if scope != "" {
+		args = append(args, "--scope", scope)
+	}
+	if _, err := f.cli(ctx, args...); err != nil {
+		return "", fmt.Errorf("register the runner: %w", err)
+	}
+	return secret, nil
+}
+
 // StartRunner registers a runner for the full instance and starts it.
 func (f *Forgejo) StartRunner(ctx context.Context, name string) (*Runner, error) {
-	secret := randomHex(20)
-	f.env.AddSecret(secret)
-	if _, err := f.cli(ctx, "forgejo-cli", "actions", "register",
-		"--secret", secret, "--name", name, "--labels", RunnerLabel+":host"); err != nil {
-		return nil, fmt.Errorf("register the runner: %w", err)
+	secret, err := f.registerRunner(ctx, name, "")
+	if err != nil {
+		return nil, err
 	}
 
 	c, err := f.env.Run(ctx, name, runnerImage,

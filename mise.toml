@@ -79,8 +79,8 @@ description = "Test the exporter image with Forgejo and Prometheus (needs Docker
 run = "go test -tags e2e -count=1 -timeout 12m ./test/e2e/..."
 
 [tasks.record-fixtures]
-description = "Record API replies for the unit tests"
-run = "echo 'record-fixtures: not available yet. The API client phase adds it.' >&2; exit 1"
+description = "Record API replies for the unit tests (needs Docker)"
+run = "go test -tags fixtures -count=1 -timeout 15m ./test/fixtures/"
 
 [tasks.check]
 description = "Run lint, unit tests and rule tests"

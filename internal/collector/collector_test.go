@@ -4,7 +4,10 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"net/http"
+	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -186,6 +189,28 @@ forgejo_up 0
 			t.Errorf("the scrape used %v, want %v", got, LiveTimeout)
 		}
 	})
+}
+
+// A retry would use the time of the scrape, so a scrape sends each request one
+// time.
+func TestScrapeDoesNotRetry(t *testing.T) {
+	t.Parallel()
+
+	var requests atomic.Int64
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		requests.Add(1)
+		w.WriteHeader(http.StatusServiceUnavailable)
+	}))
+	t.Cleanup(server.Close)
+	client, err := forgejo.NewClient(forgejo.Options{BaseURL: server.URL})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	testutil.CollectAndCount(newLive(client))
+	if got := requests.Load(); got != 2 {
+		t.Errorf("%d requests, want 2", got)
+	}
 }
 
 func TestLastSuccess(t *testing.T) {

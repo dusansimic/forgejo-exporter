@@ -62,9 +62,11 @@ func serve(ctx context.Context, cfg *config, logger *slog.Logger) error {
 		return fmt.Errorf("--web.config.file: %w", err)
 	}
 	client, err := forgejo.NewClient(forgejo.Options{
-		BaseURL:   cfg.forgejoURL,
-		Token:     cfg.token,
-		UserAgent: userAgent(),
+		BaseURL:     cfg.forgejoURL,
+		Token:       cfg.token,
+		ReloadToken: cfg.tokenReloader(),
+		UserAgent:   userAgent(),
+		Concurrency: cfg.concurrency,
 	})
 	if err != nil {
 		return err
@@ -105,7 +107,8 @@ func serve(ctx context.Context, cfg *config, logger *slog.Logger) error {
 // checkForgejo finds configuration errors at startup. An instance that is not
 // available is not an error: the exporter then reports forgejo_up 0.
 func checkForgejo(ctx context.Context, client *forgejo.Client, logger *slog.Logger) error {
-	v, err := client.Version(ctx)
+	// Retries would delay the start of the web server.
+	v, err := client.Version(forgejo.WithoutRetry(ctx))
 	switch {
 	case forgejo.IsUnauthorized(err):
 		return fmt.Errorf("the server rejects the token: %w", err)
@@ -134,6 +137,7 @@ func newRegistry(client *forgejo.Client, cfg *config, logger *slog.Logger) *prom
 		collectors.NewGoCollector(),
 		collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}),
 		versioncollector.NewCollector("forgejo_exporter"),
+		client.Metrics(),
 		collector.NewLive(logger, collector.NewStatus(), collector.LiveTimeout,
 			liveCollectors(client, cfg, logger)...),
 	)

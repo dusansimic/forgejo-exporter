@@ -1,0 +1,14 @@
+[
+  {
+    "branch_filter": "",
+    "created": "2026-01-01T10:00:00Z",
+    "interval": "8h0m0s",
+    "last_error": "the push failed (the text is removed)",
+    "last_update": "2026-01-01T10:00:00Z",
+    "public_key": "",
+    "remote_address": "http://127.0.0.1:1/nothing.git",
+    "remote_name": "remote_mirror_fixture",
+    "repo_name": "demo",
+    "sync_on_commit": false
+  }
+]
