@@ -1,0 +1,56 @@
+groups:
+  - name: forgejo
+    rules:
+      - alert: ForgejoDown
+        expr: forgejo_up == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: Forgejo does not reply.
+          description: The exporter cannot read the Forgejo API.
+
+      - alert: ForgejoRunnerOffline
+        expr: forgejo_actions_runner_online == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: An Actions runner is offline.
+          description: The runner {{ $labels.runner_name }} is offline.
+
+      - alert: ForgejoJobsStuck
+        expr: forgejo_actions_job_oldest_wait_seconds > 900
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: An Actions job waits too long.
+          description: A job for the label {{ $labels.runs_on }} waits for more than 15 minutes.
+
+      - alert: ForgejoDefaultBranchRed
+        expr: forgejo_actions_workflow_last_run_success == 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: A workflow fails on the default branch.
+          description: The workflow {{ $labels.workflow }} in {{ $labels.repository }} fails.
+
+      - alert: ForgejoExporterStale
+        expr: time() - forgejo_exporter_collector_last_success_timestamp_seconds > 1800
+        labels:
+          severity: warning
+        annotations:
+          summary: The exporter data is old.
+          description: The collector {{ $labels.collector }} has no success for more than 30 minutes.
+
+      # ForgejoExporterStale cannot see a collector that never had a success.
+      - alert: ForgejoExporterCollectorFailing
+        expr: forgejo_exporter_collector_success == 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: A collector of the exporter fails.
+          description: The collector {{ $labels.collector }} fails. Look at the log of the exporter and at the scopes of the token.

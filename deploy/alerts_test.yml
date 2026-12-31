@@ -1,0 +1,141 @@
+# Each alert has one series that fires and one or more that do not fire.
+rule_files:
+  - alerts.yml
+
+evaluation_interval: 1m
+
+tests:
+  - name: ForgejoDown
+    interval: 1m
+    input_series:
+      - series: forgejo_up{instance="down"}
+        values: "0x10"
+      - series: forgejo_up{instance="up"}
+        values: "1x10"
+      # Down for a short time only: less than "for".
+      - series: forgejo_up{instance="blip"}
+        values: "1 0 0 1x7"
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: ForgejoDown
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: ForgejoDown
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              instance: down
+            exp_annotations:
+              summary: Forgejo does not reply.
+              description: The exporter cannot read the Forgejo API.
+
+  - name: ForgejoRunnerOffline
+    interval: 1m
+    input_series:
+      - series: forgejo_actions_runner_online{runner_id="1", runner_name="offline"}
+        values: "0x10"
+      - series: forgejo_actions_runner_online{runner_id="2", runner_name="online"}
+        values: "1x10"
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: ForgejoRunnerOffline
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: ForgejoRunnerOffline
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              runner_id: "1"
+              runner_name: offline
+            exp_annotations:
+              summary: An Actions runner is offline.
+              description: The runner offline is offline.
+
+  - name: ForgejoJobsStuck
+    interval: 1m
+    input_series:
+      # The wait is more than 900 s from minute 16.
+      - series: forgejo_actions_job_oldest_wait_seconds{runs_on="nolabel"}
+        values: "0+60x30"
+      - series: forgejo_actions_job_oldest_wait_seconds{runs_on="docker"}
+        values: "900x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: ForgejoJobsStuck
+        exp_alerts: []
+      - eval_time: 22m
+        alertname: ForgejoJobsStuck
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              runs_on: nolabel
+            exp_annotations:
+              summary: An Actions job waits too long.
+              description: A job for the label nolabel waits for more than 15 minutes.
+
+  - name: ForgejoDefaultBranchRed
+    interval: 1m
+    input_series:
+      - series: forgejo_actions_workflow_last_run_success{repository="a/red", workflow="ci.yml"}
+        values: "0x20"
+      - series: forgejo_actions_workflow_last_run_success{repository="a/green", workflow="ci.yml"}
+        values: "1x20"
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: ForgejoDefaultBranchRed
+        exp_alerts: []
+      - eval_time: 11m
+        alertname: ForgejoDefaultBranchRed
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              repository: a/red
+              workflow: ci.yml
+            exp_annotations:
+              summary: A workflow fails on the default branch.
+              description: The workflow ci.yml in a/red fails.
+
+  - name: ForgejoExporterStale
+    interval: 1m
+    input_series:
+      # The last success stays at time 0.
+      - series: forgejo_exporter_collector_last_success_timestamp_seconds{collector="old"}
+        values: "0x40"
+      # The last success is always the current time.
+      - series: forgejo_exporter_collector_last_success_timestamp_seconds{collector="fresh"}
+        values: "0+60x40"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: ForgejoExporterStale
+        exp_alerts: []
+      - eval_time: 31m
+        alertname: ForgejoExporterStale
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              collector: old
+            exp_annotations:
+              summary: The exporter data is old.
+              description: The collector old has no success for more than 30 minutes.
+
+  - name: ForgejoExporterCollectorFailing
+    interval: 1m
+    input_series:
+      - series: forgejo_exporter_collector_success{collector="runners"}
+        values: "0x30"
+      # One failure is not a problem.
+      - series: forgejo_exporter_collector_success{collector="cron"}
+        values: "1x10 0 1x20"
+    alert_rule_test:
+      - eval_time: 14m
+        alertname: ForgejoExporterCollectorFailing
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: ForgejoExporterCollectorFailing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              collector: runners
+            exp_annotations:
+              summary: A collector of the exporter fails.
+              description: The collector runners fails. Look at the log of the exporter and at the scopes of the token.
