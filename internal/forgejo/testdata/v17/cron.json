@@ -1,0 +1,212 @@
+[
+  {
+    "exec_times": 0,
+    "name": "update_mirrors",
+    "next": "2026-01-02T09:00:00Z",
+    "prev": "0001-01-01T00:00:00Z",
+    "schedule": "@every 10m"
+  },
+  {
+    "exec_times": 0,
+    "name": "repo_health_check",
+    "next": "2026-01-02T09:00:00Z",
+    "prev": "0001-01-01T00:00:00Z",
+    "schedule": "@midnight"
+  },
+  {
+    "exec_times": 1,
+    "name": "check_repo_stats",
+    "next": "2026-01-02T09:00:00Z",
+    "prev": "2026-01-01T09:00:00Z",
+    "schedule": "@midnight"
+  },
+  {
+    "exec_times": 1,
+    "name": "archive_cleanup",
+    "next": "2026-01-02T09:00:00Z",
+    "prev": "2026-01-01T09:00:00Z",
+    "schedule": "@midnight"
+  },
+  {
+    "exec_times": 0,
+    "name": "sync_external_users",
+    "next": "2026-01-02T09:00:00Z",
+    "prev": "0001-01-01T00:00:00Z",
+    "schedule": "@midnight"
+  },
+  {
+    "exec_times": 1,
+    "name": "deleted_branches_cleanup",
+    "next": "2026-01-02T09:00:00Z",
+    "prev": "2026-01-01T09:00:00Z",
+    "schedule": "@midnight"
+  },
+  {
+    "exec_times": 1,
+    "name": "update_migration_poster_id",
+    "next": "2026-01-02T09:00:00Z",
+    "prev": "2026-01-01T09:00:00Z",
+    "schedule": "@midnight"
+  },
+  {
+    "exec_times": 0,
+    "name": "cleanup_hook_task_table",
+    "next": "2026-01-02T09:00:00Z",
+    "prev": "0001-01-01T00:00:00Z",
+    "schedule": "@midnight"
+  },
+  {
+    "exec_times": 1,
+    "name": "cleanup_packages",
+    "next": "2026-01-02T09:00:00Z",
+    "prev": "2026-01-01T09:00:00Z",
+    "schedule": "@midnight"
+  },
+  {
+    "exec_times": 0,
+    "name": "delete_inactive_accounts",
+    "next": "0001-01-01T00:00:00Z",
+    "prev": "0001-01-01T00:00:00Z",
+    "schedule": "-"
+  },
+  {
+    "exec_times": 0,
+    "name": "delete_repo_archives",
+    "next": "0001-01-01T00:00:00Z",
+    "prev": "0001-01-01T00:00:00Z",
+    "schedule": "-"
+  },
+  {
+    "exec_times": 0,
+    "name": "git_gc_repos",
+    "next": "0001-01-01T00:00:00Z",
+    "prev": "0001-01-01T00:00:00Z",
+    "schedule": "-"
+  },
+  {
+    "exec_times": 0,
+    "name": "resync_all_sshkeys",
+    "next": "0001-01-01T00:00:00Z",
+    "prev": "0001-01-01T00:00:00Z",
+    "schedule": "-"
+  },
+  {
+    "exec_times": 0,
+    "name": "resync_all_sshprincipals",
+    "next": "0001-01-01T00:00:00Z",
+    "prev": "0001-01-01T00:00:00Z",
+    "schedule": "-"
+  },
+  {
+    "exec_times": 0,
+    "name": "reinit_missing_repos",
+    "next": "0001-01-01T00:00:00Z",
+    "prev": "0001-01-01T00:00:00Z",
+    "schedule": "-"
+  },
+  {
+    "exec_times": 0,
+    "name": "delete_missing_repos",
+    "next": "0001-01-01T00:00:00Z",
+    "prev": "0001-01-01T00:00:00Z",
+    "schedule": "-"
+  },
+  {
+    "exec_times": 0,
+    "name": "delete_generated_repository_avatars",
+    "next": "0001-01-01T00:00:00Z",
+    "prev": "0001-01-01T00:00:00Z",
+    "schedule": "-"
+  },
+  {
+    "exec_times": 0,
+    "name": "delete_old_actions",
+    "next": "0001-01-01T00:00:00Z",
+    "prev": "0001-01-01T00:00:00Z",
+    "schedule": "-"
+  },
+  {
+    "exec_times": 0,
+    "name": "update_checker",
+    "next": "2026-01-02T09:00:00Z",
+    "prev": "0001-01-01T00:00:00Z",
+    "schedule": "@every 168h"
+  },
+  {
+    "exec_times": 0,
+    "name": "delete_old_system_notices",
+    "next": "0001-01-01T00:00:00Z",
+    "prev": "0001-01-01T00:00:00Z",
+    "schedule": "-"
+  },
+  {
+    "exec_times": 0,
+    "name": "rebuild_issue_indexer",
+    "next": "0001-01-01T00:00:00Z",
+    "prev": "0001-01-01T00:00:00Z",
+    "schedule": "-"
+  },
+  {
+    "exec_times": 0,
+    "name": "rebuild_access_table",
+    "next": "0001-01-01T00:00:00Z",
+    "prev": "0001-01-01T00:00:00Z",
+    "schedule": "-"
+  },
+  {
+    "exec_times": 1,
+    "name": "stop_zombie_tasks",
+    "next": "2026-01-02T09:00:00Z",
+    "prev": "2026-01-01T09:00:00Z",
+    "schedule": "@every 5m"
+  },
+  {
+    "exec_times": 1,
+    "name": "stop_endless_tasks",
+    "next": "2026-01-02T09:00:00Z",
+    "prev": "2026-01-01T09:00:00Z",
+    "schedule": "@every 30m"
+  },
+  {
+    "exec_times": 1,
+    "name": "cancel_abandoned_jobs",
+    "next": "2026-01-02T09:00:00Z",
+    "prev": "2026-01-01T09:00:00Z",
+    "schedule": "@every 6h"
+  },
+  {
+    "exec_times": 1,
+    "name": "transfer_lingering_logs",
+    "next": "2026-01-02T09:00:00Z",
+    "prev": "2026-01-01T09:00:00Z",
+    "schedule": "@midnight"
+  },
+  {
+    "exec_times": 0,
+    "name": "start_schedule_tasks",
+    "next": "2026-01-02T09:00:00Z",
+    "prev": "0001-01-01T00:00:00Z",
+    "schedule": "@every 1m"
+  },
+  {
+    "exec_times": 0,
+    "name": "cleanup_actions",
+    "next": "2026-01-02T09:00:00Z",
+    "prev": "0001-01-01T00:00:00Z",
+    "schedule": "@midnight"
+  },
+  {
+    "exec_times": 0,
+    "name": "cleanup_offline_runners",
+    "next": "0001-01-01T00:00:00Z",
+    "prev": "0001-01-01T00:00:00Z",
+    "schedule": "-"
+  },
+  {
+    "exec_times": 1,
+    "name": "actions_action_user",
+    "next": "2026-01-02T09:00:00Z",
+    "prev": "2026-01-01T09:00:00Z",
+    "schedule": "@weekly"
+  }
+]

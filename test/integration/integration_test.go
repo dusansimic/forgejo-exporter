@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"sync"
 	"testing"
 	"time"
 
@@ -16,15 +17,31 @@ import (
 	"github.com/dusansimic/forgejo-exporter/test/forgejotest"
 )
 
-// server is shared by all tests of this package. Each test makes its own
-// repository.
-var server *forgejotest.Forgejo
+var (
+	// server is shared by the tests of this package. Each test makes its own
+	// repository.
+	server *forgejotest.Forgejo
+	// paged gives at most 2 items for each page. Only the paging test uses it.
+	paged *forgejotest.Forgejo
+)
 
 func TestMain(m *testing.M) {
 	os.Exit(forgejotest.Main(m, func(ctx context.Context, env *forgejotest.Env) error {
-		var err error
-		server, err = env.StartForgejo(ctx, forgejotest.ForgejoOptions{})
-		return err
+		var (
+			wg                  sync.WaitGroup
+			serverErr, pagedErr error
+		)
+		wg.Go(func() {
+			server, serverErr = env.StartForgejo(ctx, forgejotest.ForgejoOptions{Env: forgejotest.LocalMirrorEnv()})
+		})
+		wg.Go(func() {
+			paged, pagedErr = env.StartForgejo(ctx, forgejotest.ForgejoOptions{
+				Alias: "forgejo-paged",
+				Env:   map[string]string{"FORGEJO__api__MAX_RESPONSE_ITEMS": "2"},
+			})
+		})
+		wg.Wait()
+		return errors.Join(serverErr, pagedErr)
 	}))
 }
 

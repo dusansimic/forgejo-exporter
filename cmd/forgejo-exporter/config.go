@@ -132,6 +132,16 @@ func fullMatch(flag, expr string) (*regexp.Regexp, error) {
 	return re, nil
 }
 
+// tokenReloader reads the token file again. It is nil if the token is from the
+// environment, which cannot change.
+func (cfg *config) tokenReloader() func() (string, error) {
+	file := cfg.tokenFile
+	if file == "" {
+		return nil
+	}
+	return func() (string, error) { return loadToken(file) }
+}
+
 func loadToken(file string) (string, error) {
 	token := os.Getenv(tokenEnv)
 	switch {

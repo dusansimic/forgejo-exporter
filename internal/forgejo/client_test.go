@@ -17,10 +17,17 @@ func newTestClient(t *testing.T, subPath string, handler http.HandlerFunc) *Clie
 	t.Helper()
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
-	c, err := NewClient(Options{BaseURL: server.URL + subPath, Token: testToken, UserAgent: "forgejo-exporter/test"})
+	return newClient(t, Options{BaseURL: server.URL + subPath, Token: testToken, UserAgent: "forgejo-exporter/test"})
+}
+
+// newClient makes a client that does not wait between two attempts.
+func newClient(t *testing.T, o Options) *Client {
+	t.Helper()
+	c, err := NewClient(o)
 	if err != nil {
 		t.Fatalf("NewClient: %v", err)
 	}
+	c.sleep = func(ctx context.Context, _ time.Duration) error { return ctx.Err() }
 	return c
 }
 
@@ -134,11 +141,8 @@ func TestClientTimeout(t *testing.T) {
 	t.Cleanup(server.Close)
 	t.Cleanup(func() { close(release) })
 
-	c, err := NewClient(Options{BaseURL: server.URL, Token: testToken, Timeout: 50 * time.Millisecond})
-	if err != nil {
-		t.Fatalf("NewClient: %v", err)
-	}
-	_, err = c.Version(t.Context())
+	c := newClient(t, Options{BaseURL: server.URL, Token: testToken, Timeout: 50 * time.Millisecond})
+	_, err := c.Version(t.Context())
 	var timeout interface{ Timeout() bool }
 	if !errors.As(err, &timeout) || !timeout.Timeout() {
 		t.Fatalf("Version = %v, want a timeout", err)
@@ -151,13 +155,9 @@ func TestClientTimeout(t *testing.T) {
 func TestClientUnreachable(t *testing.T) {
 	t.Parallel()
 
-	server := httptest.NewServer(http.NotFoundHandler())
-	server.Close()
-
-	c, err := NewClient(Options{BaseURL: server.URL, Token: testToken})
-	if err != nil {
-		t.Fatalf("NewClient: %v", err)
-	}
+	// Nothing listens on port 1. The port of a closed test server can go to
+	// another test.
+	c := newClient(t, Options{BaseURL: "http://127.0.0.1:1", Token: testToken})
 	if _, err := c.Version(t.Context()); err == nil {
 		t.Error("Version: want an error")
 	}

@@ -1,0 +1,24 @@
+{
+  "groups": [],
+  "used": {
+    "size": {
+      "assets": {
+        "artifacts": 0,
+        "attachments": {
+          "issues": 0,
+          "releases": 0
+        },
+        "packages": {
+          "all": 0
+        }
+      },
+      "git": {
+        "LFS": 0
+      },
+      "repos": {
+        "private": 24576,
+        "public": 24576
+      }
+    }
+  }
+}

@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
+
+	"github.com/dusansimic/forgejo-exporter/internal/forgejo"
 )
 
 const namespace = "forgejo"
@@ -58,6 +60,8 @@ func (l *Live) Describe(ch chan<- *prometheus.Desc) {
 func (l *Live) Collect(ch chan<- prometheus.Metric) {
 	ctx, cancel := context.WithTimeout(context.Background(), l.timeout)
 	defer cancel()
+	// A retry would use the time of the scrape. Prometheus asks again soon.
+	ctx = forgejo.WithoutRetry(ctx)
 
 	var wg sync.WaitGroup
 	for _, c := range l.collectors {

@@ -132,6 +132,34 @@ func TestEnvironmentVariables(t *testing.T) {
 	}
 }
 
+func TestTokenReloader(t *testing.T) {
+	clearEnv(t)
+	file := filepath.Join(t.TempDir(), "token")
+	write := func(content string) {
+		t.Helper()
+		if err := os.WriteFile(file, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("old\n")
+	cfg, err := parseConfig([]string{"--forgejo.url=http://forgejo:3000", "--forgejo.token-file=" + file}, io.Discard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	write("new\n")
+	if token, err := cfg.tokenReloader()(); err != nil || token != "new" {
+		t.Errorf("reload = %q, %v", token, err)
+	}
+	write("")
+	if _, err := cfg.tokenReloader()(); err == nil {
+		t.Error("an empty file must be an error")
+	}
+	// A token from the environment cannot change.
+	if (&config{}).tokenReloader() != nil {
+		t.Error("want no reload")
+	}
+}
+
 func TestBadConfiguration(t *testing.T) {
 	emptyFile := filepath.Join(t.TempDir(), "empty")
 	if err := os.WriteFile(emptyFile, []byte("\n"), 0o600); err != nil {
@@ -285,6 +313,8 @@ func TestForgejoUnreachable(t *testing.T) {
 		"\nforgejo_healthy 0\n",
 		`forgejo_exporter_collector_success{collector="instance"} 0`,
 		"forgejo_exporter_build_info{",
+		// The request at startup. The request of this scrape can come later.
+		`forgejo_exporter_api_requests_total{code="error",endpoint="/api/v1/version"}`,
 		"go_goroutines",
 		"process_start_time_seconds",
 	} {

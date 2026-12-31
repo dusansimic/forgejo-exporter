@@ -19,6 +19,8 @@ Do not use it in place of the Forgejo endpoint. Scrape both.
 | `forgejo_exporter_collector_duration_seconds` | Time of the last run of each collector |
 | `forgejo_exporter_collector_last_success_timestamp_seconds` | Time of the last good run of each collector |
 | `forgejo_exporter_build_info` | Version of the exporter |
+| `forgejo_exporter_api_requests_total` | Requests to the Forgejo API, with the labels `endpoint` (route template) and `code` (HTTP status or `error`) |
+| `forgejo_exporter_api_request_duration_seconds` | Histogram of the time of one request |
 
 The flags for the other collectors are there, but they have no effect yet.
 
@@ -65,6 +67,16 @@ flag name in capital letters, with `_` in place of `.` and `-`.
 There is no token flag, because other users can see process arguments. Set the
 token with `--forgejo.token-file` or with `FORGEJO_EXPORTER_TOKEN`.
 
+The exporter reads the token file again after a status 401. Thus you can change
+the token without a restart. A token from `FORGEJO_EXPORTER_TOKEN` needs a
+restart.
+
+## Requests to Forgejo
+
+A request can try up to three times after a network error, a status 429 or a
+status 5xx. It obeys `Retry-After`, but waits 30 seconds at most. Requests
+during a scrape try only one time, because a scrape has only a few seconds.
+
 ## Development
 
 You need [mise](https://mise.jdx.dev/) and Docker. mise installs all other
@@ -86,10 +98,16 @@ mise install
 | `mise run test:rules` | Check and test the alert rules. |
 | `mise run test:integration` | Test against a real Forgejo and runner. |
 | `mise run test:e2e` | Test the image with Forgejo and Prometheus. |
+| `mise run record-fixtures` | Record the API replies for the unit tests. It needs Docker. |
 | `mise run check` | Lint, unit tests and rule tests. |
 | `mise run check:all` | All checks and all tests. |
 
 Each git worktree gets its own ports. `mise env` shows them.
+
+The unit tests read the replies of a real Forgejo from
+`internal/forgejo/testdata`. Run `mise run record-fixtures` after you add a
+Forgejo version or a request. The recording removes the parts that change, such
+as times, so a second run gives the same files.
 
 The container tests use the first required version in
 [`test/versions.json`](test/versions.json). Set `FORGEJO_VERSION` to use a
