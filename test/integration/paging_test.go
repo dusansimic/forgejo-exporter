@@ -80,6 +80,9 @@ func TestPaging(t *testing.T) {
 	}
 
 	checkRunPages(ctx, t, client, repo, count)
+
+	// Here, because this instance has the repositories and the functions off.
+	checkFunctionsOff(t)
 }
 
 func queries(exchanges []exchange) []string {

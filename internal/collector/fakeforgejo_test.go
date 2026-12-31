@@ -46,6 +46,9 @@ func (r *fakeRepo) repository() forgejo.Repository {
 
 // fakeForgejo keeps repositories and runs in memory and answers like Forgejo.
 type fakeForgejo struct {
+	// BackgroundClient is nil. It gives the methods of the optional collectors,
+	// which optionalForgejo has.
+	BackgroundClient
 	mu       sync.Mutex
 	repos    []*fakeRepo
 	pageSize int

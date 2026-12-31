@@ -39,7 +39,7 @@ func repoDesc(name, help string) *prometheus.Desc {
 
 // Repositories is the background collector for the data of each repository.
 type Repositories struct {
-	list     *repositoryList
+	list     *sharedList[forgejo.Repository]
 	filter   RepositoryFilter
 	interval time.Duration
 
@@ -66,16 +66,7 @@ func (r *Repositories) Pass(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	// A rename between two pages can give one name two times, and two series
-	// with the same labels break the scrape.
-	names := map[string]bool{}
-	var repos []forgejo.Repository
-	for _, repo := range all {
-		if r.filter.Match(repo.FullName) && !names[repo.FullName] {
-			names[repo.FullName] = true
-			repos = append(repos, repo)
-		}
-	}
+	repos := r.filter.selected(all)
 
 	r.mu.Lock()
 	defer r.mu.Unlock()

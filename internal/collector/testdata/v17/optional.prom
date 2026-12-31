@@ -1,0 +1,33 @@
+# HELP forgejo_owner_storage_bytes Storage that a user or an organization uses, by kind.
+# TYPE forgejo_owner_storage_bytes gauge
+forgejo_owner_storage_bytes{kind="artifacts",owner="acme"} 0
+forgejo_owner_storage_bytes{kind="issue_attachments",owner="acme"} 0
+forgejo_owner_storage_bytes{kind="lfs",owner="acme"} 0
+forgejo_owner_storage_bytes{kind="packages",owner="acme"} 0
+forgejo_owner_storage_bytes{kind="release_attachments",owner="acme"} 0
+forgejo_owner_storage_bytes{kind="repos_private",owner="acme"} 0
+forgejo_owner_storage_bytes{kind="repos_public",owner="acme"} 24576
+forgejo_owner_storage_bytes{kind="artifacts",owner="root1"} 0
+forgejo_owner_storage_bytes{kind="issue_attachments",owner="root1"} 0
+forgejo_owner_storage_bytes{kind="lfs",owner="root1"} 0
+forgejo_owner_storage_bytes{kind="packages",owner="root1"} 0
+forgejo_owner_storage_bytes{kind="release_attachments",owner="root1"} 0
+forgejo_owner_storage_bytes{kind="repos_private",owner="root1"} 24576
+forgejo_owner_storage_bytes{kind="repos_public",owner="root1"} 24576
+# HELP forgejo_push_mirror_last_error 1 if the last push of the mirror failed, 0 if it did not.
+# TYPE forgejo_push_mirror_last_error gauge
+forgejo_push_mirror_last_error{remote_name="remote_mirror_fixture",repository="root1/demo"} 1
+# HELP forgejo_push_mirror_last_update_timestamp_seconds Time of the last push attempt of the mirror. It also changes when the push fails.
+# TYPE forgejo_push_mirror_last_update_timestamp_seconds gauge
+forgejo_push_mirror_last_update_timestamp_seconds{remote_name="remote_mirror_fixture",repository="root1/demo"} 1.7672616e+09
+# HELP forgejo_user_accounts Number of user accounts, without organizations. Each account is in one state.
+# TYPE forgejo_user_accounts gauge
+forgejo_user_accounts{state="active"} 2
+forgejo_user_accounts{state="inactive"} 0
+forgejo_user_accounts{state="prohibited"} 1
+# HELP forgejo_users_recent_login Number of user accounts with a sign-in in the window before the last read.
+# TYPE forgejo_users_recent_login gauge
+forgejo_users_recent_login{window="30d"} 0
+# HELP forgejo_users_2fa_enabled Number of user accounts with two-factor authentication. Absent before Forgejo 17.
+# TYPE forgejo_users_2fa_enabled gauge
+forgejo_users_2fa_enabled 0

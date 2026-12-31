@@ -16,6 +16,12 @@ type BackgroundClient interface {
 	RunSource
 	Repositories(ctx context.Context) ([]forgejo.Repository, error)
 	Jobs(ctx context.Context) ([]forgejo.Job, error)
+	Users(ctx context.Context) ([]forgejo.User, error)
+	Organizations(ctx context.Context) ([]forgejo.Organization, error)
+	CountUsersWith2FA(ctx context.Context) (int64, error)
+	QuotaEnabled(ctx context.Context) (bool, error)
+	OwnerQuota(ctx context.Context, name string) (forgejo.Quota, error)
+	PushMirrors(ctx context.Context, owner, repo string) ([]forgejo.PushMirror, error)
 }
 
 // RepositoryFilter selects repositories by their full name. A nil expression
@@ -31,60 +37,80 @@ func (f RepositoryFilter) Match(fullName string) bool {
 		(f.Exclude == nil || !f.Exclude.MatchString(fullName))
 }
 
+// selected gives the repositories that get metrics, each name one time. A rename
+// between two pages can give one name two times, and two series with the same
+// labels break the scrape.
+func (f RepositoryFilter) selected(all []forgejo.Repository) []forgejo.Repository {
+	names := map[string]bool{}
+	var repos []forgejo.Repository
+	for _, repo := range all {
+		if f.Match(repo.FullName) && !names[repo.FullName] {
+			names[repo.FullName] = true
+			repos = append(repos, repo)
+		}
+	}
+	return repos
+}
+
 // Shared is what the background collectors have in common: one limit for their
-// requests and one repository list.
+// requests, one repository list and one user list.
 type Shared struct {
 	client BackgroundClient
-	list   *repositoryList
+	list   *sharedList[forgejo.Repository]
+	users  *sharedList[forgejo.User]
 	filter RepositoryFilter
-	// workers is the number of repositories that are read at the same time.
+	// workers is the number of items that a collector reads at the same time.
 	workers int
 }
 
 // NewShared makes the common part. All background requests together use one
 // place less than concurrency, so that a scrape always gets a place of the
-// client. interval is the time between two reads of the repository list.
+// client. interval is the time between two reads of a list.
 func NewShared(client BackgroundClient, concurrency int, interval time.Duration, filter RepositoryFilter) *Shared {
 	workers := max(1, concurrency-1)
 	limited := &limitedClient{client: client, slots: make(chan struct{}, workers)}
+	// The collectors ask a short time apart. With half of the interval they
+	// share one read, and the next turn reads again.
+	maxAge := interval / 2
 	return &Shared{
-		client: limited,
-		// The two collectors ask a short time apart. With half of the interval
-		// they share one read, and the next turn reads again.
-		list:    &repositoryList{client: limited, maxAge: interval / 2},
+		client:  limited,
+		list:    &sharedList[forgejo.Repository]{what: "repositories", read: limited.Repositories, maxAge: maxAge},
+		users:   &sharedList[forgejo.User]{what: "users", read: limited.Users, maxAge: maxAge},
 		filter:  filter,
 		workers: workers,
 	}
 }
 
-// repositoryList reads the repositories one time for all collectors.
-type repositoryList struct {
-	client BackgroundClient
+// sharedList reads a list one time for all collectors that need it.
+type sharedList[T any] struct {
+	// what names the items in an error.
+	what   string
+	read   func(context.Context) ([]T, error)
 	maxAge time.Duration
 
 	// mu is held during a read, so that the second caller gets its result.
 	mu     sync.Mutex
-	repos  []forgejo.Repository
+	items  []T
 	readAt time.Time
 	// generation counts the reads, so that a caller can see a new list.
 	generation uint64
 }
 
 // get gives the list and its generation. The caller must not change the list.
-func (l *repositoryList) get(ctx context.Context) ([]forgejo.Repository, uint64, error) {
+func (l *sharedList[T]) get(ctx context.Context) ([]T, uint64, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
 	if l.generation == 0 || time.Since(l.readAt) >= l.maxAge {
 		start := time.Now()
-		repos, err := l.client.Repositories(ctx)
+		items, err := l.read(ctx)
 		if err != nil {
-			return nil, 0, fmt.Errorf("read the repositories: %w", err)
+			return nil, 0, fmt.Errorf("read the %s: %w", l.what, err)
 		}
-		l.repos, l.readAt = repos, start
+		l.items, l.readAt = items, start
 		l.generation++
 	}
-	return l.repos, l.generation, nil
+	return l.items, l.generation, nil
 }
 
 // limitedClient holds a place for each call. A call is one request, or pages
@@ -123,4 +149,28 @@ func (c *limitedClient) Runs(
 
 func (c *limitedClient) Run(ctx context.Context, owner, repo string, id int64) (forgejo.Run, error) {
 	return limited(ctx, c, func() (forgejo.Run, error) { return c.client.Run(ctx, owner, repo, id) })
+}
+
+func (c *limitedClient) Users(ctx context.Context) ([]forgejo.User, error) {
+	return limited(ctx, c, func() ([]forgejo.User, error) { return c.client.Users(ctx) })
+}
+
+func (c *limitedClient) Organizations(ctx context.Context) ([]forgejo.Organization, error) {
+	return limited(ctx, c, func() ([]forgejo.Organization, error) { return c.client.Organizations(ctx) })
+}
+
+func (c *limitedClient) CountUsersWith2FA(ctx context.Context) (int64, error) {
+	return limited(ctx, c, func() (int64, error) { return c.client.CountUsersWith2FA(ctx) })
+}
+
+func (c *limitedClient) QuotaEnabled(ctx context.Context) (bool, error) {
+	return limited(ctx, c, func() (bool, error) { return c.client.QuotaEnabled(ctx) })
+}
+
+func (c *limitedClient) OwnerQuota(ctx context.Context, name string) (forgejo.Quota, error) {
+	return limited(ctx, c, func() (forgejo.Quota, error) { return c.client.OwnerQuota(ctx, name) })
+}
+
+func (c *limitedClient) PushMirrors(ctx context.Context, owner, repo string) ([]forgejo.PushMirror, error) {
+	return limited(ctx, c, func() ([]forgejo.PushMirror, error) { return c.client.PushMirrors(ctx, owner, repo) })
 }

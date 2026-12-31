@@ -2,6 +2,7 @@ package collector
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"math/rand/v2"
@@ -78,7 +79,12 @@ func runPass(ctx context.Context, logger *slog.Logger, status *Status, c Backgro
 		return
 	}
 	status.Observe(c.Name(), time.Since(start), err)
-	if err != nil {
+	switch {
+	case err == nil:
+	case errors.Is(err, ErrFeatureOff):
+		// The collector wrote one warning when it found this.
+		logger.Debug("collector has no data", "collector", c.Name(), "err", err)
+	default:
 		logger.Warn("collector failed", "collector", c.Name(), "err", err)
 	}
 }

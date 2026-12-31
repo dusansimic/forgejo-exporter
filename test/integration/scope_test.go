@@ -59,6 +59,9 @@ func TestTokenScopes(t *testing.T) {
 		"users":   {adminOnly, func(ctx context.Context, c *forgejo.Client) error { return result(c.Users(ctx)) }},
 		"orgs":    {adminOnly, func(ctx context.Context, c *forgejo.Client) error { return result(c.Organizations(ctx)) }},
 		"quota":   {adminOnly, func(ctx context.Context, c *forgejo.Client) error { return result(c.OwnerQuota(ctx, admin)) }},
+		"quota rules": {adminOnly, func(ctx context.Context, c *forgejo.Client) error {
+			return result(c.QuotaEnabled(ctx))
+		}},
 		"repository search": {
 			[4]int{ok, forbidden, ok, ok},
 			func(ctx context.Context, c *forgejo.Client) error { return result(c.Repositories(ctx)) },

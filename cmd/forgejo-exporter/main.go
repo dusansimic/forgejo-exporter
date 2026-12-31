@@ -156,7 +156,7 @@ func newRegistry(
 		versioncollector.NewCollector("forgejo_exporter"),
 		client.Metrics(),
 		collector.NewLive(logger, status, collector.LiveTimeout,
-			liveCollectors(client, cfg, logger)...),
+			liveCollectors(client, cfg)...),
 	)
 	for _, c := range background {
 		registry.MustRegister(c)
