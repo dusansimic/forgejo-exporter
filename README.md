@@ -201,6 +201,39 @@ The background requests use at most one place less than
 `--forgejo.concurrency`, so a scrape does not wait for them. With many
 repositories, set a longer interval or use `--repositories.include`.
 
+## Storage, push mirrors and users
+
+These collectors are off. Turn them on with `--collector.storage`,
+`--collector.push_mirrors` and `--collector.users`. They read their data each
+`--repositories.interval`. Their gauges go away if there is no good read for 3
+intervals.
+
+| Metric | Labels | Meaning |
+| --- | --- | --- |
+| `forgejo_owner_storage_bytes` | `owner`, `kind` | Storage of each user and organization |
+| `forgejo_push_mirror_last_error` | `repository`, `remote_name` | 1 if the last push failed, 0 if it did not |
+| `forgejo_push_mirror_last_update_timestamp_seconds` | `repository`, `remote_name` | Time of the last push attempt. Absent before the first one. |
+| `forgejo_user_accounts` | `state` | Accounts that are `active`, `inactive` or `prohibited` |
+| `forgejo_users_recent_login` | `window` | Accounts with a sign-in in the last 30 days (`30d`) |
+| `forgejo_users_2fa_enabled` | | Accounts with two-factor authentication. Only Forgejo 17 and later. |
+
+- `storage` needs `[quota] ENABLED = true` in Forgejo. `kind` is `repos_public`,
+  `repos_private`, `lfs`, `artifacts`, `packages`, `issue_attachments` or
+  `release_attachments`. It sends 1 request for each user and organization.
+- `push_mirrors` sends 1 request for each repository that the repository filter
+  selects. Forgejo does not sync the mirrors of an archived repository, so their
+  values do not change. The error text and the remote address are never in a
+  label or in a log.
+- If quota (for `storage`) or mirrors (for `push_mirrors`) are off in Forgejo,
+  the collector writes one warning, has no metrics, and asks again after 1 hour.
+  `forgejo_exporter_collector_success` is 0, so the alert
+  `ForgejoExporterCollectorFailing` starts. Turn the function on in Forgejo, or
+  turn the collector off.
+- `users` puts each account in one state. An account with a sign-in ban is
+  `prohibited`, also if it is not activated. Of the others, an account that is
+  not activated is `inactive`. A sign-in in the web interface counts, and the use
+  of a token does not.
+
 ## Requests to Forgejo
 
 A request can try up to three times after a network error, a status 429 or a

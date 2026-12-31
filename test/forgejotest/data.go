@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"strings"
+	"time"
 )
 
 // repoPath is the API path of a repository, with a suffix.
@@ -14,12 +16,51 @@ func repoPath(owner, repo, suffix string) string {
 
 // CreateUser makes a user account that is not an administrator.
 func (f *Forgejo) CreateUser(ctx context.Context, name string) error {
-	password := "Pw1!-" + randomHex(16)
+	_, err := f.createUser(ctx, name)
+	return err
+}
+
+func (f *Forgejo) createUser(ctx context.Context, name string) (password string, err error) {
+	password = "Pw1!-" + randomHex(16)
 	f.env.AddSecret(password)
-	return f.API(ctx, http.MethodPost, "/api/v1/admin/users", map[string]any{
+	return password, f.API(ctx, http.MethodPost, "/api/v1/admin/users", map[string]any{
 		"username": name, "email": name + "@example.test", "password": password,
 		"must_change_password": false,
 	}, nil)
+}
+
+// CreateSignedInUser makes a user account and signs it in one time in the web
+// interface. Forgejo records the time of this sign-in, and not of API requests.
+func (f *Forgejo) CreateSignedInUser(ctx context.Context, name string) error {
+	password, err := f.createUser(ctx, name)
+	if err != nil {
+		return err
+	}
+	base, err := f.URL(ctx)
+	if err != nil {
+		return err
+	}
+	form := url.Values{"user_name": {name}, "password": {password}}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, base+"/user/login",
+		strings.NewReader(form.Encode()))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	client := &http.Client{
+		Timeout: 30 * time.Second,
+		// A good sign-in redirects. A bad one gives the form again.
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != http.StatusSeeOther {
+		return fmt.Errorf("sign in %s: status %d", name, resp.StatusCode)
+	}
+	return nil
 }
 
 // CreateOrgWithVisibility makes an organization. The visibility is "public",

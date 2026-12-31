@@ -17,6 +17,7 @@ const (
 	routeJobs        endpoint = "/api/v1/admin/actions/runners/jobs"
 	routeRun         endpoint = "/api/v1/repos/{owner}/{repo}/actions/runs/{run_id}"
 	routeQuota       endpoint = "/api/v1/admin/users/{username}/quota"
+	routeQuotaRules  endpoint = "/api/v1/admin/quota/rules"
 	routeHealth      endpoint = "/api/healthz"
 	routeRunners              = listEndpoint("/api/v1/admin/actions/runners")
 	routeCron                 = listEndpoint("/api/v1/admin/cron")
@@ -170,8 +171,26 @@ func (c *Client) Organizations(ctx context.Context) ([]Organization, error) {
 	return listAll(ctx, c, routeOrgs, nil, decodeArray[Organization], func(o Organization) int64 { return o.ID })
 }
 
+// QuotaEnabled reports whether quota is on in Forgejo. Forgejo has the quota
+// routes only then. Thus one request gives the answer, and a status 404 of
+// OwnerQuota is an owner that does not exist only if quota is on.
+//
+// Some proxies send 404 for all paths while Forgejo is down. Thus it reports
+// "off" only if Forgejo also gives its version.
+func (c *Client) QuotaEnabled(ctx context.Context) (bool, error) {
+	// The reply lists the rules. Only the status matters.
+	var rules json.RawMessage
+	switch err := c.getJSON(ctx, routeQuotaRules, &rules); {
+	case IsNotFound(err):
+		_, err = c.Version(ctx)
+		return false, err
+	default:
+		return err == nil, err
+	}
+}
+
 // OwnerQuota returns the storage use of a user or an organization. IsNotFound is
-// true if quota is off in Forgejo.
+// true if the owner does not exist, and for each owner if quota is off.
 func (c *Client) OwnerQuota(ctx context.Context, name string) (Quota, error) {
 	var out Quota
 	// This endpoint also accepts the name of an organization.
@@ -179,7 +198,8 @@ func (c *Client) OwnerQuota(ctx context.Context, name string) (Quota, error) {
 	return out, err
 }
 
-// PushMirrors returns the push mirrors of a repository.
+// PushMirrors returns the push mirrors of a repository. IsBadRequest is true if
+// the mirror function is off in Forgejo.
 func (c *Client) PushMirrors(ctx context.Context, owner, repo string) ([]PushMirror, error) {
 	return listAll(ctx, c, routePushMirrors, nil, decodeArray[PushMirror],
 		func(m PushMirror) string { return m.RemoteName }, owner, repo)

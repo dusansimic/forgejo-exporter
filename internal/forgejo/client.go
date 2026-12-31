@@ -105,6 +105,10 @@ func hasStatus(err error, status int) bool {
 	return errors.As(err, &statusErr) && statusErr.StatusCode == status
 }
 
+// IsBadRequest reports whether Forgejo does not accept the request. Forgejo also
+// gives this for a function that is off, for example mirrors.
+func IsBadRequest(err error) bool { return hasStatus(err, http.StatusBadRequest) }
+
 // IsUnauthorized reports whether Forgejo rejected the token.
 func IsUnauthorized(err error) bool { return hasStatus(err, http.StatusUnauthorized) }
 

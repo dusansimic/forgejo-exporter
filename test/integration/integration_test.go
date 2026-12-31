@@ -21,7 +21,8 @@ var (
 	// server is shared by the tests of this package. Each test makes its own
 	// repository.
 	server *forgejotest.Forgejo
-	// paged gives at most 2 items for each page. Only the paging test uses it.
+	// paged gives at most 2 items for each page. It also has quota and mirrors
+	// off. Only the paging test and its subtest use it.
 	paged *forgejotest.Forgejo
 )
 
@@ -37,7 +38,11 @@ func TestMain(m *testing.M) {
 		wg.Go(func() {
 			paged, pagedErr = env.StartForgejo(ctx, forgejotest.ForgejoOptions{
 				Alias: "forgejo-paged",
-				Env:   map[string]string{"FORGEJO__api__MAX_RESPONSE_ITEMS": "2"},
+				Env: map[string]string{
+					"FORGEJO__api__MAX_RESPONSE_ITEMS": "2",
+					"FORGEJO__quota__ENABLED":          "false",
+					"FORGEJO__mirror__ENABLED":         "false",
+				},
 			})
 		})
 		wg.Wait()

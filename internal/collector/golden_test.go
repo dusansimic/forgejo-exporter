@@ -30,8 +30,9 @@ func writeJSON(t *testing.T, w http.ResponseWriter, value any) {
 	}
 }
 
-// recordedForgejo answers with the recorded replies of a version. The runs are
-// those of root1/demo. The other repositories have none.
+// recordedForgejo answers with the recorded replies of a version. The runs and
+// the push mirrors are those of root1/demo, and the other repositories have
+// none. The storage is that of root1 and acme, and the other owners are gone.
 func recordedForgejo(t *testing.T, version string) *forgejo.Client {
 	t.Helper()
 	read := func(name string) []byte {
@@ -64,6 +65,37 @@ func recordedForgejo(t *testing.T, version string) *forgejo.Client {
 	mux.Handle("GET /api/v1/settings/api", reply("settings_api"))
 	mux.Handle("GET /api/v1/repos/search", reply("repos_search"))
 	mux.Handle("GET /api/v1/admin/actions/runners/jobs", reply("jobs"))
+	mux.Handle("GET /api/v1/version", reply("version"))
+	mux.Handle("GET /api/v1/admin/orgs", reply("orgs"))
+	mux.Handle("GET /api/v1/admin/users/root1/quota", reply("quota_user"))
+	mux.Handle("GET /api/v1/admin/users/acme/quota", reply("quota_org"))
+	// Only the status of this reply matters, so it has no recording.
+	mux.HandleFunc("GET /api/v1/admin/quota/rules", func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(t, w, []any{})
+	})
+	mux.HandleFunc("GET /api/v1/admin/users", func(w http.ResponseWriter, r *http.Request) {
+		if !r.URL.Query().Has("is_2fa_enabled") {
+			reply("users")(w, r)
+			return
+		}
+		// Version 15 has no recording, because the client must not ask.
+		if version == "v15" {
+			t.Error("version 15 gets a request with the 2FA filter")
+		}
+		var users []any
+		if err := json.Unmarshal(read("users_2fa"), &users); err != nil {
+			t.Error(err)
+		}
+		w.Header().Set("X-Total-Count", strconv.Itoa(len(users)))
+		writeJSON(t, w, users)
+	})
+	mux.HandleFunc("GET /api/v1/repos/{owner}/{repo}/push_mirrors", func(w http.ResponseWriter, r *http.Request) {
+		if r.PathValue("owner")+"/"+r.PathValue("repo") != "root1/demo" {
+			writeJSON(t, w, []any{})
+			return
+		}
+		reply("push_mirrors")(w, r)
+	})
 	mux.HandleFunc("GET /api/v1/repos/{owner}/{repo}/actions/runs", func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.PathValue("owner")+"/"+r.PathValue("repo") != "root1/demo":
@@ -133,6 +165,49 @@ func TestBackgroundGolden(t *testing.T) {
 			}
 			defer func() { _ = golden.Close() }()
 			collectors := both{repos, actions}
+			if err := testutil.CollectAndCompare(collectors, golden); err != nil {
+				t.Error(err)
+			}
+			problems, err := testutil.CollectAndLint(collectors)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, p := range problems {
+				t.Errorf("%s: %s", p.Metric, p.Text)
+			}
+		})
+	}
+}
+
+// The metrics of the optional collectors. Only version 17 has the 2FA metric.
+func TestOptionalGolden(t *testing.T) {
+	t.Parallel()
+
+	for _, version := range []string{"v15", "v17"} {
+		t.Run(version, func(t *testing.T) {
+			t.Parallel()
+			shared := NewShared(recordedForgejo(t, version), 4, time.Minute, RepositoryFilter{})
+			logger := slog.New(slog.DiscardHandler)
+			collectors := both{
+				NewStorage(shared, time.Minute, logger),
+				NewPushMirrors(shared, time.Minute, logger),
+				NewUsers(shared, time.Minute),
+			}
+			for _, c := range collectors {
+				background, ok := c.(Background)
+				if !ok {
+					t.Fatal("not a background collector")
+				}
+				if err := background.Pass(t.Context()); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			golden, err := os.Open(filepath.Join("testdata", version, "optional.prom"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = golden.Close() }()
 			if err := testutil.CollectAndCompare(collectors, golden); err != nil {
 				t.Error(err)
 			}

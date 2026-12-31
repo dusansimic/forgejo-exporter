@@ -155,6 +155,14 @@ func TestContract(t *testing.T) {
 			total: true, reply: reflect.TypeFor[[]forgejo.Organization](),
 			call: func(ctx context.Context, c *forgejo.Client) error { return result(c.Organizations(ctx)) },
 		},
+		// The client reads only the status.
+		"QuotaEnabled": {call: func(ctx context.Context, c *forgejo.Client) error {
+			enabled, err := c.QuotaEnabled(ctx)
+			if err == nil && !enabled {
+				return errors.New("quota is off")
+			}
+			return err
+		}},
 		"OwnerQuota": {
 			reply: reflect.TypeFor[forgejo.Quota](),
 			call:  func(ctx context.Context, c *forgejo.Client) error { return result(c.OwnerQuota(ctx, org)) },

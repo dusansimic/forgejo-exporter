@@ -5,10 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"sync"
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
+
+	"github.com/dusansimic/forgejo-exporter/internal/forgejo"
 )
 
 var (
@@ -52,7 +53,7 @@ var (
 // once.
 type Actions struct {
 	client       BackgroundClient
-	list         *repositoryList
+	list         *sharedList[forgejo.Repository]
 	tracker      *RunTracker
 	interval     time.Duration
 	fullInterval time.Duration
@@ -110,47 +111,13 @@ func (a *Actions) Pass(ctx context.Context) error {
 
 // update reads the repositories with some workers.
 func (a *Actions) update(ctx context.Context, ids []int64) error {
-	var (
-		wg     sync.WaitGroup
-		mu     sync.Mutex
-		failed int
-		first  error
-	)
-	queue := make(chan int64)
-	for range min(a.workers, len(ids)) {
-		wg.Go(func() {
-			for id := range queue {
-				err := guard(func() error { return a.tracker.Update(ctx, id) })
-				if err == nil {
-					continue
-				}
-				a.logger.Debug("cannot read the runs", "err", err)
-				mu.Lock()
-				failed++
-				if first == nil {
-					first = err
-				}
-				mu.Unlock()
-			}
-		})
-	}
-	for _, id := range ids {
-		if ctx.Err() != nil {
-			break
+	return forEach(ctx, a.workers, "repositories", ids, func(ctx context.Context, id int64) error {
+		err := a.tracker.Update(ctx, id)
+		if err != nil {
+			a.logger.Debug("cannot read the runs", "err", err)
 		}
-		queue <- id
-	}
-	close(queue)
-	wg.Wait()
-
-	switch {
-	case ctx.Err() != nil:
-		return fmt.Errorf("the pass stopped: %w", ctx.Err())
-	case failed > 0:
-		// One line, also if Forgejo is down and all repositories fail.
-		return fmt.Errorf("%d of %d repositories failed, the first: %w", failed, len(ids), first)
-	}
-	return nil
+		return err
+	})
 }
 
 // Describe implements prometheus.Collector.

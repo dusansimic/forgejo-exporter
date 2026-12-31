@@ -14,8 +14,7 @@ type optionalCollector struct {
 	// data completes the help text "Collect ...".
 	data string
 	// live makes a collector that runs during the scrape, and background one
-	// that runs on a timer. Both are nil if this version does not have the
-	// collector yet.
+	// that runs on a timer. Each collector has one of the two.
 	live       func(*forgejo.Client, *config) collector.LiveCollector
 	background func(*collector.Shared, *config, *slog.Logger) collector.Background
 }
@@ -31,21 +30,17 @@ var optionalCollectors = []optionalCollector{
 	},
 	{name: "repositories", onByDefault: true, data: "data for each repository", background: newRepositories},
 	{name: "actions", onByDefault: true, data: "Actions runs", background: newActions},
-	{name: "storage", data: "storage use for each owner"},
-	{name: "push_mirrors", data: "push mirror state"},
-	{name: "users", data: "user account numbers"},
+	{name: "storage", data: "storage use for each owner", background: newStorage},
+	{name: "push_mirrors", data: "push mirror state", background: newPushMirrors},
+	{name: "users", data: "user account numbers", background: newUsers},
 }
 
 // liveCollectors gives the live collectors that are on. The instance collector
 // is always on.
-func liveCollectors(client *forgejo.Client, cfg *config, logger *slog.Logger) []collector.LiveCollector {
+func liveCollectors(client *forgejo.Client, cfg *config) []collector.LiveCollector {
 	live := []collector.LiveCollector{collector.NewInstance(client)}
 	for _, c := range optionalCollectors {
-		switch {
-		case !*cfg.collectors[c.name], c.background != nil:
-		case c.live == nil:
-			logger.Info("this version does not have the collector yet", "collector", c.name)
-		default:
+		if *cfg.collectors[c.name] && c.live != nil {
 			live = append(live, c.live(client, cfg))
 		}
 	}
@@ -58,6 +53,18 @@ func newRepositories(shared *collector.Shared, cfg *config, _ *slog.Logger) coll
 
 func newActions(shared *collector.Shared, cfg *config, logger *slog.Logger) collector.Background {
 	return collector.NewActions(shared, cfg.actionsInterval, cfg.repositoriesInterval, logger)
+}
+
+func newStorage(shared *collector.Shared, cfg *config, logger *slog.Logger) collector.Background {
+	return collector.NewStorage(shared, cfg.repositoriesInterval, logger)
+}
+
+func newPushMirrors(shared *collector.Shared, cfg *config, logger *slog.Logger) collector.Background {
+	return collector.NewPushMirrors(shared, cfg.repositoriesInterval, logger)
+}
+
+func newUsers(shared *collector.Shared, cfg *config, _ *slog.Logger) collector.Background {
+	return collector.NewUsers(shared, cfg.repositoriesInterval)
 }
 
 // backgroundCollectors gives the background collectors that are on.

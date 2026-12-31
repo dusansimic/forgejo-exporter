@@ -55,7 +55,9 @@ func setup(ctx context.Context, env *forgejotest.Env) error {
 	if exporterImage, err = buildImage(ctx, env); err != nil {
 		return err
 	}
-	if server, err = env.StartForgejo(ctx, forgejotest.ForgejoOptions{}); err != nil {
+	// The push mirror uses a local address.
+	options := forgejotest.ForgejoOptions{Env: forgejotest.LocalMirrorEnv()}
+	if server, err = env.StartForgejo(ctx, options); err != nil {
 		return err
 	}
 	token, err := server.CreateToken(ctx, "read:admin", "read:repository")
@@ -65,10 +67,13 @@ func setup(ctx context.Context, env *forgejotest.Env) error {
 
 	exporter, err = env.Run(ctx, "exporter", exporterImage,
 		testcontainers.WithEnv(map[string]string{
-			"FORGEJO_EXPORTER_FORGEJO_URL":           server.InternalURL(),
-			"FORGEJO_EXPORTER_TOKEN":                 token,
-			"FORGEJO_EXPORTER_REPOSITORIES_INTERVAL": "2s",
-			"FORGEJO_EXPORTER_ACTIONS_INTERVAL":      "2s",
+			"FORGEJO_EXPORTER_FORGEJO_URL":            server.InternalURL(),
+			"FORGEJO_EXPORTER_TOKEN":                  token,
+			"FORGEJO_EXPORTER_REPOSITORIES_INTERVAL":  "2s",
+			"FORGEJO_EXPORTER_ACTIONS_INTERVAL":       "2s",
+			"FORGEJO_EXPORTER_COLLECTOR_STORAGE":      "true",
+			"FORGEJO_EXPORTER_COLLECTOR_PUSH_MIRRORS": "true",
+			"FORGEJO_EXPORTER_COLLECTOR_USERS":        "true",
 		}),
 		testcontainers.WithExposedPorts("10070/tcp"),
 		testcontainers.WithHostConfigModifier(func(host *container.HostConfig) {
@@ -226,6 +231,8 @@ func TestExporter(t *testing.T) {
 	})
 
 	t.Run("completed runs are counted", runsAreCounted)
+
+	t.Run("the collectors that are off by default give data", testOptionalCollectors)
 
 	t.Run("Forgejo stops and starts again", func(t *testing.T) {
 		if err := server.Stop(t.Context()); err != nil {

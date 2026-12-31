@@ -410,6 +410,61 @@ func TestQuotaFields(t *testing.T) {
 	}
 }
 
+// Forgejo has the quota routes only if quota is on.
+func TestQuotaEnabled(t *testing.T) {
+	t.Parallel()
+
+	const rules, version = "/api/v1/admin/quota/rules", "/api/v1/version"
+	tests := []struct {
+		name          string
+		rules, others int
+		on            bool
+		failed        func(error) bool
+		paths         []string
+	}{
+		{name: "on", rules: http.StatusOK, others: http.StatusOK, on: true, paths: []string{rules}},
+		{name: "off", rules: http.StatusNotFound, others: http.StatusOK, paths: []string{rules, version}},
+		// A proxy of a Forgejo that is down.
+		{
+			name: "all paths absent", rules: http.StatusNotFound, others: http.StatusNotFound,
+			failed: IsNotFound, paths: []string{rules, version},
+		},
+		{name: "forbidden", rules: http.StatusForbidden, failed: IsForbidden, paths: []string{rules}},
+	}
+	for _, tt := range tests {
+		var paths []string
+		c := newTestClient(t, "", func(w http.ResponseWriter, r *http.Request) {
+			paths = append(paths, r.URL.Path)
+			if r.URL.Path == rules {
+				w.WriteHeader(tt.rules)
+				_, _ = io.WriteString(w, `[]`)
+				return
+			}
+			w.WriteHeader(tt.others)
+			_, _ = io.WriteString(w, versionBody)
+		})
+		on, err := c.QuotaEnabled(t.Context())
+		if on != tt.on || (tt.failed == nil) != (err == nil) || tt.failed != nil && !tt.failed(err) {
+			t.Errorf("%s: QuotaEnabled = %v, %v", tt.name, on, err)
+		}
+		if !slices.Equal(paths, tt.paths) {
+			t.Errorf("%s: requests %v", tt.name, paths)
+		}
+	}
+}
+
+// Forgejo sends status 400 for the push mirrors if mirrors are off.
+func TestPushMirrorsOff(t *testing.T) {
+	t.Parallel()
+
+	c := newTestClient(t, "", func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusBadRequest)
+	})
+	if _, err := c.PushMirrors(t.Context(), "o", "r"); !IsBadRequest(err) || IsNotFound(err) {
+		t.Errorf("PushMirrors = %v", err)
+	}
+}
+
 // Version 15 ignores the filter and sends all users, so the result looks correct.
 func TestCountUsersWith2FA(t *testing.T) {
 	t.Parallel()
