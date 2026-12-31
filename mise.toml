@@ -57,7 +57,7 @@ run = "go build -trimpath -o bin/forgejo-exporter ./cmd/forgejo-exporter"
 
 [tasks.lint]
 description = "Run all linters"
-run = ["golangci-lint run ./...", "actionlint", "go mod tidy -diff"]
+run = ["golangci-lint run ./...", "actionlint", "goreleaser check", "go mod tidy -diff"]
 
 [tasks."test:unit"]
 description = "Run the unit tests with the race detector and check the coverage"
@@ -67,8 +67,12 @@ run = [
 ]
 
 [tasks."test:rules"]
-description = "Check and test the alert rules"
-run = ["promtool check rules deploy/alerts.yml", "promtool test rules deploy/alerts_test.yml"]
+description = "Check and test the alert rules and the Prometheus configuration"
+run = [
+  "promtool check config deploy/prometheus.yml",
+  "promtool check rules deploy/alerts.yml",
+  "promtool test rules deploy/alerts_test.yml",
+]
 
 [tasks."test:integration"]
 description = "Test against a real Forgejo and runner (needs Docker; FORGEJO_VERSION)"
@@ -77,6 +81,22 @@ run = "go test -tags integration -count=1 -timeout 10m ./test/integration/..."
 [tasks."test:e2e"]
 description = "Test the exporter image with Forgejo and Prometheus (needs Docker; FORGEJO_VERSION)"
 run = "go test -tags e2e -count=1 -timeout 12m ./test/e2e/..."
+
+[tasks."test:fuzz"]
+description = "Fuzz each target for a short time (FUZZTIME)"
+run = "sh scripts/fuzz.sh"
+
+[tasks.vuln]
+description = "Look for known vulnerabilities in the code and in the modules"
+run = "govulncheck -test -tags integration,e2e,fixtures ./..."
+
+[tasks."release:snapshot"]
+description = "Build the release files into dist/, with no publish"
+run = ["goreleaser check", "goreleaser release --snapshot --clean"]
+
+[tasks.release]
+description = "Publish the binaries of a tag to GitHub (release.yml)"
+run = "goreleaser release --clean"
 
 [tasks.record-fixtures]
 description = "Record API replies for the unit tests (needs Docker)"
