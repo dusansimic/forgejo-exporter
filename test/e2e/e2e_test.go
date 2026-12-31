@@ -200,8 +200,16 @@ func TestExporter(t *testing.T) {
 			t.Errorf("version %q, want %s", labels["version"], server.Version.Name)
 		}
 		await(t, `forgejo_exporter_collector_success{collector="instance"}`, "1")
+		await(t, `forgejo_exporter_collector_success{collector="runners"}`, "1")
+		await(t, `forgejo_exporter_collector_success{collector="cron"}`, "1")
 		await(t, "count(forgejo_exporter_build_info)", "1")
 	})
+
+	// Forgejo shows a stopped runner as offline after about 1 minute. The other
+	// steps run in that time.
+	stoppedRunner := stopRunner(t)
+
+	t.Run("a job that no runner can take waits", testWaitingJob)
 
 	t.Run("the container has a read-only file system and is not root", func(t *testing.T) {
 		inspect, err := exporter.Inspect(t.Context())
@@ -231,6 +239,10 @@ func TestExporter(t *testing.T) {
 		}
 		await(t, "forgejo_up", "1")
 		await(t, "forgejo_healthy", "1")
+	})
+
+	t.Run("the stopped runner is offline", func(t *testing.T) {
+		awaitFor(t, offlineTimeout, stoppedRunner, func(value float64) bool { return value == 0 })
 	})
 
 	t.Run("SIGTERM stops the exporter", func(t *testing.T) {
