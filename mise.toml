@@ -1,0 +1,91 @@
+min_version = "2026.12.12"
+
+[settings]
+# Daemons are experimental in mise.
+experimental = true
+lockfile = true
+
+[tools]
+go = "1.27.5"
+golangci-lint = "2.16.0"
+promtool = "3.17.0"
+goreleaser = "2.20.7"
+actionlint = "1.7.12"
+"go:golang.org/x/tools/gopls" = "0.25.0"
+"go:golang.org/x/vuln/cmd/govulncheck" = "1.11.0"
+
+# Development services. "auto" gives each git worktree its own ports.
+
+[daemons.forgejo_lts]
+image = "codeberg.org/forgejo/forgejo:15.0.15"
+port = { auto = true, base = 13015 }
+container_port = 3000
+env = { FORGEJO__security__INSTALL_LOCK = "true", FORGEJO__database__DB_TYPE = "sqlite3", FORGEJO__quota__ENABLED = "true" }
+ready_cmd = "curl -fsS http://127.0.0.1:{{ port }}/api/healthz"
+
+[daemons.forgejo_latest]
+image = "codeberg.org/forgejo/forgejo:17.0.5"
+port = { auto = true, base = 14017 }
+container_port = 3000
+env = { FORGEJO__security__INSTALL_LOCK = "true", FORGEJO__database__DB_TYPE = "sqlite3", FORGEJO__quota__ENABLED = "true" }
+ready_cmd = "curl -fsS http://127.0.0.1:{{ port }}/api/healthz"
+
+[daemons.prometheus]
+image = "prom/prometheus:v3.17.0"
+port = { auto = true, base = 19090 }
+container_port = 9090
+# Prometheus scrapes the exporter on this computer.
+init = "sh scripts/dev-prometheus.sh"
+volumes = [".data/prometheus:/etc/prometheus:ro"]
+runtime_args = ["--add-host=host.docker.internal:host-gateway"]
+ready_cmd = "curl -fsS http://127.0.0.1:{{ port }}/-/ready"
+
+[daemons.exporter]
+task = "dev"
+port = { auto = true, base = 10570 }
+depends = ["forgejo_lts"]
+ready_cmd = "curl -fsS -o /dev/null http://127.0.0.1:$EXPORTER_PORT/metrics"
+
+[tasks.dev]
+description = "Run the exporter against the development Forgejo"
+daemons = ["forgejo_lts", "prometheus"]
+run = "sh scripts/dev.sh"
+
+[tasks.build]
+description = "Build the exporter into bin/"
+run = "go build -trimpath -o bin/forgejo-exporter ./cmd/forgejo-exporter"
+
+[tasks.lint]
+description = "Run all linters"
+run = ["golangci-lint run ./...", "actionlint", "go mod tidy -diff"]
+
+[tasks."test:unit"]
+description = "Run the unit tests with the race detector and check the coverage"
+run = [
+  "go test -race -shuffle=on -coverprofile=coverage.out -coverpkg=./internal/... ./...",
+  "sh scripts/coverage.sh coverage.out 80",
+]
+
+[tasks."test:rules"]
+description = "Check and test the alert rules"
+run = ["promtool check rules deploy/alerts.yml", "promtool test rules deploy/alerts_test.yml"]
+
+[tasks."test:integration"]
+description = "Test against a real Forgejo and runner (needs Docker; FORGEJO_VERSION)"
+run = "go test -tags integration -count=1 -timeout 10m ./test/integration/..."
+
+[tasks."test:e2e"]
+description = "Test the exporter image with Forgejo and Prometheus (needs Docker; FORGEJO_VERSION)"
+run = "go test -tags e2e -count=1 -timeout 12m ./test/e2e/..."
+
+[tasks.record-fixtures]
+description = "Record API replies for the unit tests"
+run = "echo 'record-fixtures: not available yet. The API client phase adds it.' >&2; exit 1"
+
+[tasks.check]
+description = "Run lint, unit tests and rule tests"
+depends = ["lint", "test:unit", "test:rules"]
+
+[tasks."check:all"]
+description = "Run all checks and all tests"
+run = [{ task = "check" }, { task = "test:integration" }, { task = "test:e2e" }]

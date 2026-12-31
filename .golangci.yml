@@ -1,0 +1,71 @@
+version: "2"
+
+run:
+  # Without these tags the linters do not see the container tests.
+  build-tags:
+    - integration
+    - e2e
+
+linters:
+  default: standard
+  enable:
+    - bodyclose
+    - contextcheck
+    - copyloopvar
+    - dupword
+    - errname
+    - errorlint
+    - exhaustive
+    - gocritic
+    - gocyclo
+    - gosec
+    - intrange
+    - misspell
+    - modernize
+    - nilerr
+    - nilnil
+    - noctx
+    - nolintlint
+    - perfsprint
+    - predeclared
+    - promlinter
+    - revive
+    - sloglint
+    - tparallel
+    - thelper
+    - unconvert
+    - unparam
+    - usestdlibvars
+    - usetesting
+    - wastedassign
+    - whitespace
+    - wrapcheck
+  settings:
+    errcheck:
+      check-type-assertions: true
+      check-blank: false
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+    wrapcheck:
+      # The errors of this module already say what failed.
+      ignore-package-globs:
+        - github.com/dusansimic/forgejo-exporter/*
+  exclusions:
+    presets:
+      - std-error-handling
+    rules:
+      # Tests read files and run commands with paths that the test makes.
+      - path: (_test\.go|^test/)
+        linters:
+          - gosec
+          - wrapcheck
+
+formatters:
+  enable:
+    - gofumpt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/dusansimic/forgejo-exporter

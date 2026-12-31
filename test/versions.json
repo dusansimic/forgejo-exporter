@@ -1,0 +1,5 @@
+[
+  {"name": "v15", "image": "codeberg.org/forgejo/forgejo:15.0.15", "required": true},
+  {"name": "v17", "image": "codeberg.org/forgejo/forgejo:17.0.5",  "required": true},
+  {"name": "v18", "image": "codeberg.org/forgejo-experimental/forgejo:18.0-test", "required": false}
+]

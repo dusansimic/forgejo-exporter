@@ -1,0 +1,101 @@
+# forgejo-exporter
+
+A Prometheus exporter for [Forgejo](https://forgejo.org/). It reads the Forgejo
+API and exports data that the `/metrics` endpoint of Forgejo does not have:
+Actions runs, runners, the job queue, cron tasks, and data for each repository.
+
+Do not use it in place of the Forgejo endpoint. Scrape both.
+
+## Status
+
+**Work in progress.** This version has only these metrics:
+
+| Metric | Meaning |
+| --- | --- |
+| `forgejo_up` | 1 if `/api/v1/version` gives a good reply |
+| `forgejo_healthy` | 1 if `/api/healthz` passes |
+| `forgejo_version_info` | Forgejo version, in the label `version` |
+| `forgejo_exporter_collector_success` | Result of the last run of each collector |
+| `forgejo_exporter_collector_duration_seconds` | Time of the last run of each collector |
+| `forgejo_exporter_collector_last_success_timestamp_seconds` | Time of the last good run of each collector |
+| `forgejo_exporter_build_info` | Version of the exporter |
+
+The flags for the other collectors are there, but they have no effect yet.
+
+Supported Forgejo versions: 15 and 17.
+
+## Quick start
+
+1. Make an API token of a site administrator. Give it the scopes `read:admin`
+   and `read:repository`.
+2. Write the token into a file.
+3. Build the image and start it:
+
+```sh
+docker build -f deploy/Containerfile -t forgejo-exporter .
+docker run --rm --read-only -p 10070:10070 \
+  -e FORGEJO_EXPORTER_FORGEJO_URL=https://forgejo.example.com \
+  -e FORGEJO_EXPORTER_TOKEN="$(cat token)" \
+  forgejo-exporter
+```
+
+4. Point Prometheus at port 10070.
+
+The alert rules are in [`deploy/alerts.yml`](deploy/alerts.yml). Some of them
+use metrics that this version does not export yet.
+
+## Configuration
+
+Each flag has an environment variable: the prefix `FORGEJO_EXPORTER_`, then the
+flag name in capital letters, with `_` in place of `.` and `-`.
+
+| Flag | Default | Use |
+| --- | --- | --- |
+| `--forgejo.url` | required | Base URL of Forgejo. It can contain a sub-path. |
+| `--forgejo.token-file` | | File that contains the token. |
+| `--forgejo.concurrency` | `4` | Maximum number of parallel requests. |
+| `--[no-]collector.<name>` | | `runners`, `cron`, `repositories`, `actions` are on. `storage`, `push_mirrors`, `users` are off. |
+| `--repositories.interval` | `5m` | Time between two full passes. |
+| `--actions.interval` | `1m` | Time between two checks of active repositories. |
+| `--repositories.include`, `--repositories.exclude` | | Regular expression for the full `owner/name`. |
+| `--web.listen-address` | `:10070` | Listen address. |
+| `--web.config.file` | | [TLS and login for the web server](https://github.com/prometheus/exporter-toolkit/blob/master/docs/web-configuration.md). |
+| `--log.level`, `--log.format` | `info`, `logfmt` | Logs. |
+
+There is no token flag, because other users can see process arguments. Set the
+token with `--forgejo.token-file` or with `FORGEJO_EXPORTER_TOKEN`.
+
+## Development
+
+You need [mise](https://mise.jdx.dev/) and Docker. mise installs all other
+tools.
+
+```sh
+mise trust
+mise install
+```
+
+| Command | Use |
+| --- | --- |
+| `mise run dev` | Start Forgejo and Prometheus, then run the exporter. |
+| `mise daemons start` | Start all development services, also Forgejo 17. |
+| `mise daemons stop` | Stop them. Their data does not stay. |
+| `mise run build` | Build `bin/forgejo-exporter`. |
+| `mise run lint` | Run all linters. |
+| `mise run test:unit` | Unit tests with the race detector. Coverage of `internal/` must be 80% or more. |
+| `mise run test:rules` | Check and test the alert rules. |
+| `mise run test:integration` | Test against a real Forgejo and runner. |
+| `mise run test:e2e` | Test the image with Forgejo and Prometheus. |
+| `mise run check` | Lint, unit tests and rule tests. |
+| `mise run check:all` | All checks and all tests. |
+
+Each git worktree gets its own ports. `mise env` shows them.
+
+The container tests use the first required version in
+[`test/versions.json`](test/versions.json). Set `FORGEJO_VERSION` to use a
+different one, for example `FORGEJO_VERSION=v17 mise run test:e2e`. If a test
+fails, the container logs go to `TEST_LOG_DIR`, with no tokens.
+
+## License
+
+Apache-2.0. See [LICENSE](LICENSE).
